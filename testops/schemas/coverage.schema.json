@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Coverage matrix",
+  "type": "object",
+  "required": ["module", "object", "catalogs_required", "cells"],
+  "additionalProperties": false,
+  "properties": {
+    "module": { "type": "string", "minLength": 1 },
+    "object": { "type": "string", "minLength": 1 },
+    "layer": { "enum": ["api", "functional", "async", "mixed"] },
+    "catalogs_required": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "authz",
+          "list",
+          "money",
+          "file",
+          "idempotency",
+          "concurrency",
+          "time",
+          "state",
+          "async"
+        ]
+      }
+    },
+    "cells": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "dim", "decision"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "dim": { "type": "string" },
+          "decision": { "enum": ["test", "skip", "defer"] },
+          "case_id": { "type": "string" },
+          "reason": { "type": "string" }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "decision": { "const": "test" } } },
+            "then": { "required": ["case_id"] }
+          },
+          {
+            "if": {
+              "properties": { "decision": { "enum": ["skip", "defer"] } }
+            },
+            "then": { "required": ["reason"] }
+          }
+        ]
+      }
+    },
+    "waivers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["catalog", "reason"],
+        "properties": {
+          "catalog": { "type": "string" },
+          "reason": { "type": "string" },
+          "approved_by": { "type": "string" }
+        }
+      }
+    }
+  }
+}

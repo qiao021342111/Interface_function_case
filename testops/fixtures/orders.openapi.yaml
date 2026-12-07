@@ -1,0 +1,119 @@
+openapi: 3.0.3
+info:
+  title: Orders API (Skill 金样)
+  version: "1.0.0"
+  description: 供用例 Skill 演示的结算域契约，不是可运行服务。
+paths:
+  /v1/orders:
+    get:
+      operationId: listOrders
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: size
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - in: query
+          name: status
+          schema: { type: string, enum: [created, paid, cancelled] }
+      responses:
+        "200":
+          description: 当前租户订单分页
+        "401":
+          description: 未认证
+    post:
+      operationId: createOrder
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sku, quantity]
+              properties:
+                sku: { type: string }
+                quantity: { type: integer, minimum: 1 }
+                coupon_id: { type: string }
+                idempotency_key: { type: string }
+      responses:
+        "201":
+          description: 创建成功，status=created
+        "400":
+          description: 参数错误
+        "401":
+          description: 未认证
+        "409":
+          description: STOCK_NOT_ENOUGH / COUPON_EXPIRED / AMOUNT_INVALID / DUPLICATE
+  /v1/orders/{id}:
+    get:
+      operationId: getOrder
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: 订单详情 }
+        "403": { description: 越权 }
+        "404": { description: 不存在 }
+    post:
+      x-internal-note: not used
+  /v1/orders/{id}/pay:
+    post:
+      operationId: payOrder
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "202": { description: 已受理支付 }
+        "409": { description: ILLEGAL_STATE }
+  /v1/orders/{id}/invoice:
+    post:
+      operationId: uploadInvoice
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201": { description: 已保存 }
+        "400": { description: FILE_EMPTY / FILE_TOO_LARGE / FILE_TYPE }
+        "403": { description: 越权 }
+  /v1/webhooks/payment:
+    post:
+      operationId: paymentWebhook
+      security: [{ webhookSign: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order_id, event_id, result]
+              properties:
+                order_id: { type: string }
+                event_id: { type: string }
+                result: { type: string, enum: [succeeded, failed] }
+      responses:
+        "200": { description: 已接收 }
+        "409": { description: 重复事件已处理 }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+    webhookSign: { type: apiKey, in: header, name: X-Webhook-Sign }

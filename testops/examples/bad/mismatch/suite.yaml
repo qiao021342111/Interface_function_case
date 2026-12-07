@@ -1,0 +1,23 @@
+suite: bad-mismatch
+module: 订单
+review:
+  status: draft
+cases:
+  - id: API-ORDER-CREATE-777
+    layer: api
+    priority: P0
+    module: 订单
+    title: 矩阵里没有的用例
+    object: POST /v1/orders
+    trace:
+      requirement: REQ-X
+      openapi: POST /v1/orders
+    preconditions:
+      - 用户 U1 已登录，SKU-1 库存为 5
+    steps:
+      - action: POST /v1/orders
+    oracles:
+      - type: contract
+        expect: HTTP 201，body.status=created
+    tags: [bad]
+    automatable: true

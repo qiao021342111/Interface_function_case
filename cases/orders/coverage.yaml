@@ -1,0 +1,95 @@
+module: 订单
+object: 结算下单
+layer: mixed
+catalogs_required:
+  - authz
+  - list
+  - money
+  - file
+  - idempotency
+  - concurrency
+  - time
+  - state
+  - async
+cells:
+  - id: C-HAPPY
+    dim: "POST /v1/orders × role=user × tenant=T1 × stock>0"
+    decision: test
+    case_id: API-ORDER-CREATE-001
+  - id: C-STOCK
+    dim: "POST /v1/orders × stock=0"
+    decision: test
+    case_id: API-ORDER-CREATE-011
+  - id: C-IDOR
+    dim: "GET /v1/orders/{id} × tenant=T2 读 T1"
+    decision: test
+    case_id: API-ORDER-CREATE-020
+  - id: C-ANON
+    dim: "POST /v1/orders × 未登录"
+    decision: test
+    case_id: API-ORDER-CREATE-030
+  - id: C-IDEMP
+    dim: "POST /v1/orders × 同一 idempotency_key 重放"
+    decision: test
+    case_id: API-ORDER-CREATE-040
+  - id: C-RACE
+    dim: "POST /v1/orders × 两请求抢最后 1 件"
+    decision: test
+    case_id: API-ORDER-CREATE-050
+  - id: C-COUPON-EXP
+    dim: "POST /v1/orders × coupon 刚好过期"
+    decision: test
+    case_id: API-ORDER-CREATE-060
+  - id: C-AMOUNT
+    dim: "POST /v1/orders × 券后实付 < 0"
+    decision: test
+    case_id: API-ORDER-CREATE-070
+  - id: C-LIST-EMPTY
+    dim: "GET /v1/orders × 无数据"
+    decision: test
+    case_id: API-ORDER-LIST-001
+  - id: C-LIST-TENANT
+    dim: "GET /v1/orders × T1 列表不含 T2"
+    decision: test
+    case_id: API-ORDER-LIST-010
+  - id: C-FILE
+    dim: "POST /v1/orders/{id}/invoice × 超过大小"
+    decision: test
+    case_id: API-ORDER-INVOICE-010
+  - id: C-STATE
+    dim: "POST /v1/orders/{id}/pay × status=cancelled"
+    decision: test
+    case_id: API-ORDER-PAY-010
+  - id: C-ASYNC-OK
+    dim: "POST /v1/webhooks/payment × result=succeeded"
+    decision: test
+    case_id: ASY-PAY-CALLBACK-001
+  - id: C-ASYNC-REPLAY
+    dim: "POST /v1/webhooks/payment × 同一 event_id 重放"
+    decision: test
+    case_id: ASY-PAY-CALLBACK-010
+  - id: C-JOURNEY
+    dim: "旅程 checkout-main × 普通用户 × 主成功"
+    decision: test
+    case_id: FUN-CHECKOUT-MAIN-001
+  - id: C-JOURNEY-FAIL
+    dim: "旅程 checkout-main × 支付失败补偿"
+    decision: test
+    case_id: FUN-CHECKOUT-PAY-010
+  - id: C-SKIP-UNICODE
+    dim: "POST /v1/orders × sku 含中文"
+    decision: skip
+    reason: 契约声明 sku 为不透明字符串，无行为差异
+  - id: C-SKIP-GET-IDEMP
+    dim: "GET /v1/orders 幂等"
+    decision: skip
+    reason: 只读查询，幂等 catalog 不触发
+  - id: C-DEFER-POISON
+    dim: "支付回调体无法解码"
+    decision: defer
+    reason: 预发环境尚未提供死信队列观测接口
+  - id: C-FILE-OK
+    dim: "POST /v1/orders/{id}/invoice × 合法最小文件"
+    decision: skip
+    reason: 与超大文件共用同一上传通道，P2 类型校验留待补齐 FILE_TYPE；最小件由功能旅程覆盖可见性
+waivers: []

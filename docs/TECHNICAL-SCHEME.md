@@ -3,7 +3,7 @@
 > 定位：这不是一份「用例 Excel 模板说明书」。  
 > 目标：把资深测试工程师的**判断力**编码成 Cursor Agent 可执行的 Skill，让普通同学和 AI 在写用例时，默认走同一套设计、覆盖和评审标准。
 
-本文是第一版技术方案。真正的 Skill 正文会在你回答文末 5 个问题之后再定稿，避免一开始就把错误的格式、错误的层、错误的自动化耦合写死。
+10 个决策已锁定，见 [`DECISIONS.md`](DECISIONS.md)。V1 Skill Pack 落在 `.cursor/skills/`，用例金样在 `cases/orders/`。
 
 ---
 
@@ -58,27 +58,20 @@
 
 给 Cursor 落地时，它是一个 **Skill Pack**，不是单文件 `SKILL.md`。单文件写到 2000 行，模型会跳读；拆开后按需加载 `references/`。
 
-建议仓库布局（项目级技能，云端 Agent 也能读到）：
+项目级技能（云端 Agent 也能读到）已落地为：
 
 ```text
-.agents/skills/
+.cursor/skills/
 ├── test-case-authoring/          # 路由：何时用、总流程、何时停下来问人
-│   └── SKILL.md
-├── api-test-design/              # 接口用例设计
-│   └── SKILL.md
-├── functional-test-design/       # 功能/旅程用例设计
-│   └── SKILL.md
+├── api-test-design/              # REST + 异步
+├── functional-test-design/       # Web 旅程
 ├── test-case-review/             # 独立评审人格 + 质量门禁
-│   └── SKILL.md
-└── test-data-design/             # 数据、隔离、清理、敏感信息
-    └── SKILL.md
+├── test-data-design/             # 数据、隔离、清理、敏感信息
+└── test-case-compile/            # 按需导出禅道 / Postman / pytest / Playwright
 
-skills/_shared/
-├── schemas/                      # 用例 YAML schema（唯一真相）
-├── catalogs/                     # 永远要想到的测试维度
-├── checklists/                   # DoD / 评审
-├── examples/                     # 好用例 / 坏用例成对出现
-└── scripts/                      # 可选：schema 校验、覆盖率统计
+testops/                          # schema、catalog、清单、正反例、金样评测
+cases/<module>/                   # YAML 唯一真相
+scripts/tcase.py                  # validate + 导出
 ```
 
 `description` 必须同时包含中英文触发词：`接口测试`、`功能测试`、`测试用例`、`OpenAPI`、`等价类`、`API test cases`、`functional test`。否则同事随口说「帮我写一下这个接口的用例」，Skill 不会被选中。
@@ -412,3 +405,12 @@ V1 就可以在公司内试用。不要等「平台」做完。
 - 下一次同类需求，catalog 比第一次更全，而不是重新发明
 
 反信号：生成了 120 条，全是「输入空字符串应返回 400」，没有一条业务规则。
+
+---
+
+## 12. 10 个决策
+
+已锁定，见 [`DECISIONS.md`](DECISIONS.md)。两处矛盾项的处理：
+
+- 自动化既要脚本又要延期 → YAML 默认交付，按需编译；本期 CI 只做 schema / Oracle / 禁止词。
+- 既要全仓库又只要测试仓 → 任意仓自动启用，产出一律写到 `cases/`。

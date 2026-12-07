@@ -1,0 +1,23 @@
+suite: bad-mixed-layer
+module: 订单
+review:
+  status: draft
+cases:
+  - id: API-ORDER-CREATE-998
+    layer: api
+    priority: P1
+    module: 订单
+    title: 在浏览器里点提交后看 JSON
+    object: POST /v1/orders
+    trace:
+      requirement: REQ-X
+      openapi: POST /v1/orders
+    preconditions:
+      - 用户已打开结算页
+    steps:
+      - action: 打开浏览器，点击提交订单按钮，再抓包看 POST /v1/orders
+    oracles:
+      - type: contract
+        expect: HTTP 201，body.status=created
+    tags: [bad, mixed]
+    automatable: true

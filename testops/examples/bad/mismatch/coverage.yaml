@@ -1,0 +1,9 @@
+module: 订单
+object: 下单
+layer: api
+catalogs_required: [authz]
+cells:
+  - id: C1
+    dim: "POST /v1/orders × 主路径"
+    decision: test
+    case_id: API-ORDER-CREATE-001

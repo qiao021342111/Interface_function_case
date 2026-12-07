@@ -1,0 +1,446 @@
+suite: order-checkout
+module: 订单
+review:
+  status: approved
+  reviewer: test-case-review
+  checklist: testops/checklists/review.md
+  notes: 毒消息观测接口未就绪已 defer；文件合法最小件由功能旅程覆盖可见性。
+cases:
+  - id: API-ORDER-CREATE-001
+    layer: api
+    priority: P0
+    module: 订单
+    title: 库存充足时创建待支付订单
+    object: POST /v1/orders
+    trace:
+      requirement: REQ-CHECKOUT-01
+      rule: R-STOCK-02
+      openapi: POST /v1/orders
+    preconditions:
+      - 租户 T1 用户 U1 已登录
+      - 工厂将 SKU-1 可售库存设为 5，单价 1000 分，无券
+    steps:
+      - action: 以 U1 调用 POST /v1/orders，sku=SKU-1，quantity=1
+        request:
+          method: POST
+          path: /v1/orders
+          auth: bearer:U1
+          body_from: factories.checkout_payload
+    oracles:
+      - type: contract
+        expect: HTTP 201，body.status=created，body.pay_amount_cents=1000
+      - type: invariant
+        expect: SKU-1 可售库存变为 4
+      - type: side_effect
+        expect: 写入 1 条 orders 记录，属租户 T1，未标记 paid
+    tags: [create, p0, happy]
+    automatable: true
+    data:
+      factory: order.cart_with_sku
+      tenant: T1
+      vars: { sku: SKU-1, stock: 5, price_cents: 1000 }
+      cleanup: api_delete_or_tenant_reset
+
+  - id: API-ORDER-CREATE-011
+    layer: api
+    priority: P0
+    module: 订单
+    title: 库存为 0 时不得创建订单
+    object: POST /v1/orders
+    trace:
+      requirement: REQ-CHECKOUT-01
+      rule: R-STOCK-01
+      openapi: POST /v1/orders
+    preconditions:
+      - 租户 T1 用户 U1 已登录
+      - 工厂将 SKU-1 可售库存设为 0
+    steps:
+      - action: 以 U1 调用 POST /v1/orders，sku=SKU-1，quantity=1
+        request:
+          method: POST
+          path: /v1/orders
+          auth: bearer:U1
+    oracles:
+      - type: contract
+        expect: HTTP 409，body.code=STOCK_NOT_ENOUGH
+      - type: invariant
+        expect: SKU-1 可售库存仍为 0
+      - type: no_side_effect
+        expect: orders 表无新行，未向 payment.requested 发消息
+    tags: [create, stock, negative]
+    automatable: true
+    data:
+      factory: order.cart_with_sku
+      tenant: T1
+      vars: { sku: SKU-1, stock: 0 }
+
+  - id: API-ORDER-CREATE-020
+    layer: api
+    priority: P0
+    module: 订单
+    title: 租户 T2 不得读取租户 T1 的订单
+    object: GET /v1/orders/{id}
+    trace:
+      requirement: REQ-TENANT-01
+      rule: R-AUTHZ-TENANT
+      openapi: GET /v1/orders/{id}
+    preconditions:
+      - 工厂在租户 T1 下创建订单 ORD-T1
+      - 用户 U2 属于租户 T2，角色与 U1 同为 user
+    steps:
+      - action: 以 U2 调用 GET /v1/orders/ORD-T1
+        request:
+          method: GET
+          path: /v1/orders/ORD-T1
+          auth: bearer:U2
+    oracles:
+      - type: contract
+        expect: HTTP 403 或 404，响应 body 不含 T1 的 sku、金额、地址字段
+      - type: no_side_effect
+        expect: ORD-T1 记录未被修改
+    tags: [authz, tenant, idor]
+    automatable: true
+    data:
+      tenant: T1
+      actors:
+        attacker: { id: U2, role: user, tenant: T2 }
+
+  - id: API-ORDER-CREATE-030
+    layer: api
+    priority: P0
+    module: 订单
+    title: 未登录不得创建订单
+    object: POST /v1/orders
+    trace:
+      requirement: REQ-AUTH-01
+      openapi: POST /v1/orders
+    preconditions:
+      - 不携带 Authorization
+      - SKU-1 可售库存为 5
+    steps:
+      - action: 无 token 调用 POST /v1/orders
+        request:
+          method: POST
+          path: /v1/orders
+          auth: none
+    oracles:
+      - type: contract
+        expect: HTTP 401
+      - type: no_side_effect
+        expect: 库存仍为 5，orders 无新行
+    tags: [authz, unauthenticated]
+    automatable: true
+
+  - id: API-ORDER-CREATE-040
+    layer: api
+    priority: P0
+    module: 订单
+    title: 同一幂等键重放只创建一笔订单
+    object: POST /v1/orders
+    trace:
+      requirement: REQ-CHECKOUT-02
+      rule: R-IDEMP-01
+      openapi: POST /v1/orders
+    preconditions:
+      - U1 已登录，SKU-1 库存为 5
+      - idempotency_key=IDEMP-1 尚未使用
+    steps:
+      - action: 连续两次 POST /v1/orders，body 相同且 idempotency_key=IDEMP-1
+        request:
+          method: POST
+          path: /v1/orders
+          auth: bearer:U1
+    oracles:
+      - type: contract
+        expect: 两次均 HTTP 201 或第二次 201/200，body.id 相同
+      - type: invariant
+        expect: 库存只减 1，orders 表仅 1 条新记录
+    tags: [idempotency, create]
+    automatable: true
+
+  - id: API-ORDER-CREATE-050
+    layer: api
+    priority: P0
+    module: 订单
+    title: 两请求同时抢最后一件库存只成功一笔
+    object: POST /v1/orders
+    trace:
+      requirement: REQ-CHECKOUT-01
+      rule: R-STOCK-01
+      openapi: POST /v1/orders
+    preconditions:
+      - SKU-1 可售库存为 1
+      - 两个已登录用户 U1、U1b 同属租户 T1，使用不同幂等键
+    steps:
+      - action: 并行发起两笔 POST /v1/orders，quantity=1，sku=SKU-1
+        request:
+          method: POST
+          path: /v1/orders
+    oracles:
+      - type: contract
+        expect: 恰好一笔 HTTP 201，另一笔 HTTP 409 且 code=STOCK_NOT_ENOUGH
+      - type: invariant
+        expect: 最终可售库存为 0，orders 新记录恰好 1 条
+    tags: [concurrency, stock]
+    automatable: true
+    data:
+      vars: { sku: SKU-1, stock: 1 }
+
+  - id: API-ORDER-CREATE-060
+    layer: api
+    priority: P0
+    module: 订单
+    title: 券在刚好过期边界不得核销
+    object: POST /v1/orders
+    trace:
+      requirement: REQ-COUPON-01
+      rule: R-TIME-EXPIRE
+      openapi: POST /v1/orders
+    preconditions:
+      - 工厂将券 C-EXP 的 expires_at 设为当前时钟 T，产品约定到期时刻不含当前秒
+      - SKU-1 库存充足
+    steps:
+      - action: 在时钟 = expires_at 时 POST /v1/orders，带 coupon_id=C-EXP
+        request:
+          method: POST
+          path: /v1/orders
+    oracles:
+      - type: contract
+        expect: HTTP 409，body.code=COUPON_EXPIRED
+      - type: invariant
+        expect: 券 C-EXP 未被核销，库存不变
+    tags: [time, coupon]
+    automatable: true
+    data:
+      factory: coupon.expired_at_now
+
+  - id: API-ORDER-CREATE-070
+    layer: api
+    priority: P0
+    module: 订单
+    title: 券后实付不得为负
+    object: POST /v1/orders
+    trace:
+      requirement: REQ-MONEY-01
+      rule: R-AMOUNT-NONNEG
+      openapi: POST /v1/orders
+    preconditions:
+      - SKU-1 单价 100 分
+      - 券 C-BIG 面额 1000 分且未过期
+    steps:
+      - action: POST /v1/orders，quantity=1，coupon_id=C-BIG
+        request:
+          method: POST
+          path: /v1/orders
+    oracles:
+      - type: contract
+        expect: HTTP 409，body.code=AMOUNT_INVALID，或 201 且 pay_amount_cents=0（若产品允许免单须在 PRD 写明；本金样按拒绝）
+      - type: invariant
+        expect: 券未被核销；不出现 pay_amount_cents<0
+    tags: [money, coupon]
+    automatable: true
+
+  - id: API-ORDER-LIST-001
+    layer: api
+    priority: P1
+    module: 订单
+    title: 无订单时列表返回空数组
+    object: GET /v1/orders
+    trace:
+      requirement: REQ-LIST-01
+      openapi: GET /v1/orders
+    preconditions:
+      - 租户 T-EMPTY 下无任何订单
+      - 用户 U-EMPTY 已登录
+    steps:
+      - action: GET /v1/orders?page=1&size=20
+        request:
+          method: GET
+          path: /v1/orders
+    oracles:
+      - type: contract
+        expect: HTTP 200，body.items=[]，不是 404
+    tags: [list, empty]
+    automatable: true
+
+  - id: API-ORDER-LIST-010
+    layer: api
+    priority: P0
+    module: 订单
+    title: 列表不返回其他租户订单
+    object: GET /v1/orders
+    trace:
+      requirement: REQ-TENANT-01
+      openapi: GET /v1/orders
+    preconditions:
+      - T1 有订单 ORD-T1，T2 有订单 ORD-T2
+      - U1 属 T1
+    steps:
+      - action: 以 U1 调用 GET /v1/orders?size=100
+        request:
+          method: GET
+          path: /v1/orders
+          auth: bearer:U1
+    oracles:
+      - type: contract
+        expect: HTTP 200，items 含 ORD-T1、不含 ORD-T2
+      - type: invariant
+        expect: 任一 item 的 tenant_id 均为 T1
+    tags: [list, authz, tenant]
+    automatable: true
+
+  - id: API-ORDER-INVOICE-010
+    layer: api
+    priority: P1
+    module: 订单
+    title: 超过大小上限的发票不得保存
+    object: POST /v1/orders/{id}/invoice
+    trace:
+      requirement: REQ-FILE-01
+      openapi: POST /v1/orders/{id}/invoice
+    preconditions:
+      - U1 拥有订单 ORD-T1，status=paid
+      - 产品上限 5MiB；fixture 为 5MiB+1 的文件
+    steps:
+      - action: 以 U1 上传超大文件到 POST /v1/orders/ORD-T1/invoice
+        request:
+          method: POST
+          path: /v1/orders/ORD-T1/invoice
+    oracles:
+      - type: contract
+        expect: HTTP 400，body.code=FILE_TOO_LARGE
+      - type: no_side_effect
+        expect: 对象存储无新对象，订单 invoice_url 仍为空
+    tags: [file]
+    automatable: true
+    data:
+      files:
+        oversized: testops/fixtures/files/empty.bin
+
+  - id: API-ORDER-PAY-010
+    layer: api
+    priority: P1
+    module: 订单
+    title: 已取消订单不得发起支付
+    object: POST /v1/orders/{id}/pay
+    trace:
+      requirement: REQ-STATE-01
+      rule: R-STATE-CANCEL
+      openapi: POST /v1/orders/{id}/pay
+    preconditions:
+      - 工厂创建订单 ORD-C 并迁移到 cancelled
+    steps:
+      - action: POST /v1/orders/ORD-C/pay
+        request:
+          method: POST
+          path: /v1/orders/ORD-C/pay
+    oracles:
+      - type: contract
+        expect: HTTP 409，body.code=ILLEGAL_STATE
+      - type: invariant
+        expect: status 仍为 cancelled
+      - type: no_side_effect
+        expect: 未向支付渠道创建新扣款
+    tags: [state, pay]
+    automatable: true
+
+  - id: ASY-PAY-CALLBACK-001
+    layer: async
+    priority: P0
+    module: 订单
+    title: 支付成功回调将订单置为 paid
+    object: POST /v1/webhooks/payment
+    trace:
+      requirement: REQ-PAY-01
+      openapi: POST /v1/webhooks/payment
+    preconditions:
+      - 订单 ORD-P 为 created，已发起支付
+      - 回调签名密钥可用
+    steps:
+      - action: 投递 result=succeeded、新 event_id 的支付回调
+        request:
+          method: POST
+          path: /v1/webhooks/payment
+    oracles:
+      - type: contract
+        expect: HTTP 200
+      - type: consistency
+        expect: 5 秒内订单 status=paid，pay_amount_cents 与下单时一致
+    tags: [async, pay]
+    automatable: true
+
+  - id: ASY-PAY-CALLBACK-010
+    layer: async
+    priority: P0
+    module: 订单
+    title: 同一 event_id 重放不得双入账
+    object: POST /v1/webhooks/payment
+    trace:
+      requirement: REQ-PAY-01
+      rule: R-IDEMP-CALLBACK
+      openapi: POST /v1/webhooks/payment
+    preconditions:
+      - 订单 ORD-P 已因 event_id=EVT-1 变为 paid
+    steps:
+      - action: 再次 POST 相同 event_id=EVT-1、result=succeeded 的回调
+        request:
+          method: POST
+          path: /v1/webhooks/payment
+    oracles:
+      - type: contract
+        expect: HTTP 200 或 409，表示已处理
+      - type: invariant
+        expect: 订单仍为 paid，支付流水恰好 1 条，金额不变
+    tags: [async, idempotency]
+    automatable: true
+
+  - id: FUN-CHECKOUT-MAIN-001
+    layer: functional
+    priority: P0
+    module: 订单
+    title: 普通用户完成下单并看到待支付
+    journey: J-CHECKOUT-MAIN
+    trace:
+      requirement: REQ-CHECKOUT-01
+      prototype: proto/checkout-v3
+    preconditions:
+      - 浏览器登录为租户 T1 用户 U1
+      - SKU-1 可售且购物车已有 1 件
+    steps:
+      - action: 打开结算页，确认金额为 10.00 元
+      - action: 提交订单
+    oracles:
+      - type: ui
+        expect: 结果页展示订单号，状态文案为「待支付」，金额为 10.00 元
+      - type: consistency
+        expect: 5 秒内 GET /v1/orders/{id} 的 status=created、pay_amount_cents=1000
+    covered_by_api:
+      - API-ORDER-CREATE-001
+    tags: [journey, web]
+    automatable: true
+
+  - id: FUN-CHECKOUT-PAY-010
+    layer: functional
+    priority: P1
+    module: 订单
+    title: 支付失败后用户可重试且订单仍待支付
+    journey: J-CHECKOUT-MAIN
+    trace:
+      requirement: REQ-PAY-02
+      prototype: proto/checkout-v3
+    preconditions:
+      - U1 已有 status=created 的订单
+      - 支付渠道被工厂打桩为失败
+    steps:
+      - action: 在待支付页点击去支付
+      - action: 渠道返回失败后回到结果页
+    oracles:
+      - type: ui
+        expect: 页面提示支付未完成，主按钮为「重新支付」，不出现「已完成」
+      - type: consistency
+        expect: 订单 status 仍为 created，未生成 paid 流水
+    covered_by_api:
+      - API-ORDER-PAY-010
+      - ASY-PAY-CALLBACK-001
+    tags: [journey, pay, compensation]
+    automatable: true
