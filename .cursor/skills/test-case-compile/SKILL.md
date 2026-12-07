@@ -20,9 +20,10 @@ description: >-
 
 ## 前置
 
-1. 先跑 `python scripts/tcase.py validate cases/<module>`。
-2. 导出命令的 `-o` 必须在 `.export/` 下。脚本会拒绝写到 `tests/`。
-3. YAML 仍是唯一真相。
+1. 当前项目若没有 `scripts/tcase.py`，从本插件仓库复制过去（仓库根目录 `scripts/tcase.py`，或本 Skill 的 `scripts/tcase.py`）。
+2. 先跑 `python scripts/tcase.py validate cases/<module>`。
+3. 导出命令的 `-o` 必须在 `.export/` 下。脚本会拒绝写到 `tests/`。
+4. YAML 仍是唯一真相。schema 用工作区 `testops/schemas/` 或 `test-case-authoring/references/schemas/`。
 
 ## Agent 执行（人不要记这些命令）
 

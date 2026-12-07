@@ -1,0 +1,16 @@
+{
+  "name": "interface-function-case",
+  "owner": {
+    "name": "qiao021342111"
+  },
+  "metadata": {
+    "description": "接口与功能测试用例 Skill。用 GitHub 仓库 URL 在任意 Cursor 项目中安装。"
+  },
+  "plugins": [
+    {
+      "name": "test-case-authoring",
+      "source": ".",
+      "description": "接口/功能测试用例设计、评审、按需导出到 .export/"
+    }
+  ]
+}

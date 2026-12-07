@@ -30,15 +30,17 @@ description: >-
 
 | 条件 | 加载并当作硬门禁 |
 | --- | --- |
-| 有用户 / 角色 / 资源 ID | `testops/catalogs/authz.md` |
-| 列表 / 搜索 / 分页 | `testops/catalogs/list.md` |
-| 金额 / 余额 / 券 / 费率 | `testops/catalogs/money.md` |
-| 上传下载 | `testops/catalogs/file.md` |
-| POST 创建、支付、发券、回调 | `testops/catalogs/idempotency.md` |
-| 库存、余额、唯一约束、限额 | `testops/catalogs/concurrency.md` |
-| 过期、账期、定时、刚好到期 | `testops/catalogs/time.md` |
-| 有 status / 状态迁移 | `testops/catalogs/state.md` |
-| MQ、webhook、outbox、定时任务 | `testops/catalogs/async.md` |
+| 有用户 / 角色 / 资源 ID | `authz.md` |
+| 列表 / 搜索 / 分页 | `list.md` |
+| 金额 / 余额 / 券 / 费率 | `money.md` |
+| 上传下载 | `file.md` |
+| POST 创建、支付、发券、回调 | `idempotency.md` |
+| 库存、余额、唯一约束、限额 | `concurrency.md` |
+| 过期、账期、定时、刚好到期 | `time.md` |
+| 有 status / 状态迁移 | `state.md` |
+| MQ、webhook、outbox、定时任务 | `async.md` |
+
+Catalog 文件：`test-case-authoring/references/catalogs/` 或工作区 `testops/catalogs/`。
 
 内部工具跳过跨租户或资金项时，在 `coverage.yaml` 的 `waivers` 写原因、批准人角色、风险接受。无 waiver 则评审失败。
 

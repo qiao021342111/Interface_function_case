@@ -38,16 +38,18 @@ description: >-
 
 ## 必读（按需，不要全开）
 
+同插件内的 Skill 按**名称**加载，不要写死仓库绝对路径。catalog / schema 查找顺序：当前工作区 `testops/` → 本 Skill 的 `references/`。
+
 | 条件 | 读取 |
 | --- | --- |
 | 始终 | `test-case-review` 的清单在写的时候就要对着，但评审步骤单独跑 |
-| 含 REST 接口 | `.cursor/skills/api-test-design/SKILL.md` |
-| 含 Web 旅程 | `.cursor/skills/functional-test-design/SKILL.md` |
-| 含 MQ / 定时 / 批处理 | `testops/catalogs/async.md` + api-test-design 的异步节 |
-| 造数 / 账号 / 清理 | `.cursor/skills/test-data-design/SKILL.md` |
-| 对应 Catalog 触发 | `testops/catalogs/<name>.md` |
-| 字段形状 | `testops/schemas/case.schema.json` |
-| 正反例 | `testops/examples/good/` 与 `bad/` |
+| 含 REST 接口 | Skill `api-test-design` |
+| 含 Web 旅程 | Skill `functional-test-design` |
+| 含 MQ / 定时 / 批处理 | `references/catalogs/async.md` 或 `testops/catalogs/async.md` |
+| 造数 / 账号 / 清理 | Skill `test-data-design` |
+| 对应 Catalog 触发 | `references/catalogs/<name>.md` 或 `testops/catalogs/<name>.md` |
+| 字段形状 | `references/schemas/case.schema.json` 或 `testops/schemas/case.schema.json` |
+| 正反例 | 工作区 `testops/examples/`（插件安装的项目里可以没有金样） |
 
 V1 硬门禁 Catalog：`authz` `list` `money` `file` `idempotency` `concurrency` `time` `state`，以及异步对象上的 `async`。
 

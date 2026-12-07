@@ -64,4 +64,4 @@ covered_by_api:
 - 文件：错误类型有明确提示，成功能看到文件名 / 预览
 - 异步：提交后进入「处理中」，超时有失败可恢复，而不是无限转圈且无 Oracle
 
-细节读 `testops/catalogs/` 下对应文件。
+细节读 `test-case-authoring/references/catalogs/` 或工作区 `testops/catalogs/`。

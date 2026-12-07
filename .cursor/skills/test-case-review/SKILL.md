@@ -12,7 +12,7 @@ description: >-
 
 作者刚写完时**必须**被调用。
 
-完整清单：`testops/checklists/review.md`。禁止词：`testops/checklists/forbidden.md`。
+完整清单：`test-case-authoring/references/checklists/review.md`（或工作区 `testops/checklists/review.md`）。禁止词：同目录 `forbidden.md`。
 
 ## 人确认是唯一的「通过」
 

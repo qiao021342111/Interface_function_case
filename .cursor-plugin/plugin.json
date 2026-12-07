@@ -1,0 +1,18 @@
+{
+  "name": "test-case-authoring",
+  "version": "1.0.0",
+  "description": "公司内部接口测试用例与功能测试用例设计操作系统：覆盖矩阵、YAML 用例、人工确认后导出。",
+  "author": {
+    "name": "qiao021342111"
+  },
+  "homepage": "https://github.com/qiao021342111/Interface_function_case",
+  "repository": "https://github.com/qiao021342111/Interface_function_case",
+  "keywords": [
+    "testing",
+    "api-test",
+    "functional-test",
+    "test-cases",
+    "openapi"
+  ],
+  "skills": ".cursor/skills"
+}

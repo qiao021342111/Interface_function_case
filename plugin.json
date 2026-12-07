@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "test-case-authoring",
+  "description": "Company-internal API and functional test-case authoring skills",
+  "version": "1.0.0",
+  "author": {
+    "name": "qiao021342111"
+  }
+}

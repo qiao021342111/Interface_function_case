@@ -1,8 +1,30 @@
 # 内部接口 / 功能测试用例 Skill
 
+GitHub：**https://github.com/qiao021342111/Interface_function_case**
+
 把资深测试的判断力编码成 Cursor Agent Skill：**先建模和覆盖，再写 YAML**。禅道、Excel、Postman、pytest、Playwright 都是导出，不是源头。
 
 给测试工程师和 AI 用：在 Cursor 里用自然语言说「写用例」，或丢来 OpenAPI / PRD / 原型。**不设斜杠命令。**
+
+## 在任意项目中安装（你和别人都用这条路径）
+
+仓库已打成 Cursor 插件。安装路径就是上面的 GitHub URL。
+
+### 方法 A：Cursor 里用 GitHub 路径装（推荐）
+
+1. 打开任意项目
+2. 侧边栏 **Customize** → **From GitHub Repository**（或 Plugins 里从 GitHub 导入）
+3. 粘贴：`https://github.com/qiao021342111/Interface_function_case`
+4. 安装插件 `test-case-authoring`，范围选 **user**（本机所有项目）或 **project**（仅当前项目）
+5. 新开一个 Agent 对话，说「写接口用例」即可
+
+别人：把同一条 URL 发给他们，按同样步骤装。仓库是 **public**，有链接就能装。
+
+### 方法 B：拷进项目（适合 Cloud Agent / 业务仓内置）
+
+把 `.cursor/skills/`、`testops/`、`scripts/` 放进目标仓库并提交。克隆该仓库的人不用再装插件。
+
+Teams / Enterprise 还可以把本仓库加到团队 Marketplace，同事在 Customize 里一键安装。
 
 ## 一次人工确认解开的矛盾
 

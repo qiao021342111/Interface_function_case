@@ -1,0 +1,23 @@
+oracles:
+  - 成功
+  - 失败
+  - 通过
+  - 正常
+  - 符合预期
+  - 页面正常
+  - 系统正常
+  - 功能正常
+  - 返回成功
+  - 接口正常
+  - success
+  - ok
+  - pass
+  - failed
+  - as expected
+preconditions:
+  - 系统正常
+  - 环境正常
+  - 准备测试数据
+  - 无
+  - N/A
+  - 无前置
