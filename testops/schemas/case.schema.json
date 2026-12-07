@@ -13,8 +13,13 @@
       "required": ["status"],
       "additionalProperties": false,
       "properties": {
-        "status": { "enum": ["draft", "approved", "rejected"] },
+        "status": {
+          "enum": ["draft", "recommended", "approved", "rejected"]
+        },
         "reviewer": { "type": "string" },
+        "recommendation": { "enum": ["approve", "reject"] },
+        "confirmed_by": { "enum": ["human"] },
+        "confirmer": { "type": "string" },
         "checklist": { "type": "string" },
         "notes": { "type": "string" }
       }

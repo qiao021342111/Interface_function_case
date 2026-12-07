@@ -1,0 +1,21 @@
+name: Validate test cases
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate-yaml:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -r requirements.txt
+      - name: Validate YAML cases
+        run: python scripts/tcase.py validate cases
+      - name: Unit tests for the compiler
+        run: python -m pytest tests/test_tcase.py -q

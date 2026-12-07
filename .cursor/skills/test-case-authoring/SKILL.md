@@ -20,7 +20,7 @@ description: >-
 - 用户丢来 OpenAPI、PRD、原型，要求「出一版用例」
 - 用户改了接口契约，要变更冲击选例
 
-自动化脚本、禅道 CSV、Postman 集合：写完并通过评审后，再读 `test-case-compile`。
+自动化脚本、禅道 CSV、Postman 集合：等**人用自然语言确认**这版用例之后，并且人再说「导出」，才读 `test-case-compile`。不设斜杠命令。
 
 ## 硬规则
 
@@ -33,7 +33,8 @@ description: >-
 7. 每条用例必须有 `trace.requirement`。缺 PRD 时用 `UNMAPPED` 并写原因。
 8. 默认风险档 = ToB 多租户 + 资金/库存/券 + 强监管。内部工具跳过门禁必须写 `waivers`。
 9. 产出到 `cases/<module>/`：`coverage.yaml` + `suite.yaml`。不要写进 `src/`。
-10. 未要求时**不要**生成 pytest / Playwright / Postman。
+10. 未要求时**不要**生成 pytest / Playwright / Postman。导出只进 `.export/`；未经再说一遍同意，不要写进 `tests/`。
+11. **不得**把 `review.status` 写成 `approved`，**不得**写 `confirmed_by: human`。那是人的签字。
 
 ## 必读（按需，不要全开）
 
@@ -86,9 +87,11 @@ V1 硬门禁 Catalog：`authz` `list` `money` `file` `idempotency` `concurrency`
 
 ### E. Gate
 
-读取并执行 `.cursor/skills/test-case-review/SKILL.md`。把 `review.status` 写成 `approved` 或 `rejected`。被打回则改到通过为止，或把做不到的写成 `waivers` / 不测清单。
+读取并执行 `.cursor/skills/test-case-review/SKILL.md`。Agent 最多写 `recommended` 或 `rejected`。然后**停下来等人用自然语言确认**。
 
-最后在回复里按这个顺序给用户：覆盖摘要 → 不测清单 → 用例条数（按 P 级） → 文件路径。不要只丢一个 YAML 块。
+被打回则改到建议通过为止，或把做不到的写成 `waivers` / 不测清单。
+
+最后在回复里按这个顺序给用户：覆盖摘要 → 不测清单 → 用例条数（按 P 级） → 文件路径 → **请人确认这版是否通过**。不要只丢一个 YAML 块，也不要接着导出。
 
 ## 缺输入时问什么（一次问完，不要连环盘问）
 
@@ -96,4 +99,4 @@ V1 硬门禁 Catalog：`authz` `list` `money` `file` `idempotency` `concurrency`
 2. 需求 ID / 规则原文是哪几条？
 3. 角色有哪些？是否多租户？
 4. 本需求是否动资金、库存、券、文件、状态机、异步消息？
-5. 只要 YAML，还是评审通过后还要导出禅道 / Postman / pytest / Playwright？
+5. 确认通过之后，要不要导出到 `.export/`（禅道 / Postman / pytest / Playwright）？进 `tests/` 要再问一次。

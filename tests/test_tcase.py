@@ -79,7 +79,7 @@ def test_export_csv_excel_columns(tmp_path: Path) -> None:
     assert "STOCK_NOT_ENOUGH" in text
 
 
-def test_reject_compile_draft(tmp_path: Path) -> None:
+def test_reject_compile_draft() -> None:
     items = tcase.load_cases([ROOT / "testops/examples/bad/expected-success.yaml"])
     try:
         tcase.require_approved(items, allow_draft=False)
@@ -87,3 +87,37 @@ def test_reject_compile_draft(tmp_path: Path) -> None:
         assert "拒绝编译" in str(exc)
     else:
         raise AssertionError("draft suite must not compile")
+
+
+def test_reject_agent_self_approve() -> None:
+    items = tcase.load_cases([ROOT / "testops/examples/bad/agent-approved.yaml"])
+    try:
+        tcase.require_approved(items, allow_draft=False)
+    except SystemExit as exc:
+        assert "confirmed_by" in str(exc)
+    else:
+        raise AssertionError("agent-approved suite must not compile")
+
+
+def test_gold_is_human_confirmed() -> None:
+    suite = tcase.load_yaml(ROOT / "cases/orders/suite.yaml")
+    assert tcase.is_human_approved(suite)
+
+
+def test_export_refuses_tests_dir(tmp_path: Path) -> None:
+    dest = ROOT / "tests" / "generated" / "should-not-land.csv"
+    try:
+        tcase.cmd_export_csv([ROOT / "cases/orders"], dest, allow_draft=False)
+    except SystemExit as exc:
+        assert ".export" in str(exc)
+    else:
+        raise AssertionError("export into tests/ must be refused")
+    assert not dest.exists()
+
+
+def test_promote_after_export(tmp_path: Path) -> None:
+    src = tmp_path / "api.http"
+    src.write_text("# stub\n", encoding="utf-8")
+    dest = tmp_path / "http" / "api.http"
+    tcase.cmd_promote(src, dest)
+    assert dest.read_text(encoding="utf-8") == "# stub\n"

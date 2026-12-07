@@ -21,11 +21,17 @@
 
 ### 自动化：既选了生成脚本 / CI，又选了「放到 V2、现在不要生成代码」
 
-**默认行为：** 写用例只交付设计件（覆盖矩阵 + YAML + 不测清单），**不**在未要求时倒出 pytest / Playwright。
+用**一次人工确认**解开矛盾：Agent 只能建议通过，不能自己把用例变成可导出资产。
 
-**按需编译：** 用户明确说「生成脚本 / 导出禅道 / Postman / httpyac」时，走 `test-case-compile`。评审未通过的 suite 默认拒绝编译。
+**默认行为：** 写用例只交付设计件（覆盖矩阵 + YAML + 不测清单），**不**倒出 pytest / Playwright / Postman。
 
-**本期 CI：** 只校验 YAML schema、Oracle 非空、禁止词、覆盖矩阵对齐。不在本仓库打真实接口，不把 SUT 冒烟当成 V1 完成标准。
+**一次人确认：** 人用自然语言说「确认 / 通过 / 同意这版用例」之后，才把 `review.status` 写成 `approved` 且 `confirmed_by: human`。没有这道门，导出一律拒绝。
+
+**按需导出到 `.export/`：** 人确认之后，再用自然语言说「导出禅道 / 给我 Postman / 生成 pytest」才跑 `test-case-compile`。不设斜杠命令。生成物只进 `.export/`。
+
+**再同意才进 `tests/`：** 把 `.export/` 同步进 `tests/` 是第二次、更窄的决定（会进真实测试树）。默认不做。
+
+**GitHub CI：** 只跑 YAML 校验（schema、Oracle、禁止词、矩阵对齐）和本仓库单测。不导出、不打真实接口、不要求人工确认——CI 守的是「YAML 有没有坏」，不是「能不能出代码」。
 
 ### 调用：既选了 all_repos，又选了 test_repo_only
 
@@ -37,7 +43,7 @@
 
 ## 对 Agent 的硬含义
 
-1. 作者 Skill 不得宣布「已完备」；必须再跑评审 Skill。
+1. 作者 Skill 不得宣布「已完备」；必须再跑评审 Skill。评审 Skill 不得把 `confirmed_by` 写成 `human`。
 2. 接口层缺 OpenAPI（或等价契约）时停止，除非用户书面 waive。
 3. 涉及租户、金额、库存、券、支付、文件、状态机时，对应 Catalog 缺项 = 评审失败。
 4. 功能用例必须标注 `covered_by_api`，禁止重复做字段类型校验。

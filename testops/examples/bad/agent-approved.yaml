@@ -1,0 +1,26 @@
+suite: bad-agent-self-approve
+module: 订单
+review:
+  status: approved
+  reviewer: test-case-review
+  recommendation: approve
+  notes: Agent 自己标了 approved，没有人确认
+cases:
+  - id: API-ORDER-CREATE-996
+    layer: api
+    priority: P0
+    module: 订单
+    title: Agent 自行批准不得导出
+    object: POST /v1/orders
+    trace:
+      requirement: REQ-X
+      openapi: POST /v1/orders
+    preconditions:
+      - 用户 U1 已登录，SKU-1 库存为 5
+    steps:
+      - action: POST /v1/orders
+    oracles:
+      - type: contract
+        expect: HTTP 201，body.status=created
+    tags: [bad]
+    automatable: true

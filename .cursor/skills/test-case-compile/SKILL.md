@@ -1,22 +1,30 @@
 ---
 name: test-case-compile
 description: >-
-  把已评审的 YAML 用例编译为禅道/Excel CSV、Postman/Apifox 集合、httpyac、
-  pytest 骨架、Playwright 骨架。Use when exporting 禅道, MeterSphere, Excel,
-  Postman, Apifox, httpyac, pytest, Playwright, or generating automation stubs.
+  在人确认用例通过之后，把 YAML 导出到 .export/（禅道 CSV、Postman/Apifox、
+  httpyac、pytest、Playwright）。再得到同意才同步进 tests/。Use when the user
+  says 导出, 导出禅道, 生成脚本, Postman, pytest, Playwright, 进 tests, or 同步到测试目录.
 ---
 
-# 用例编译（按需）
+# 用例编译（人开口才做）
 
-只在用户明确要求导出或生成脚本时使用。写用例过程中不要主动倒出代码。
+人用自然语言说即可，不设斜杠命令。写用例过程中不要走本 Skill。
+
+## 两道人的门
+
+1. **一次确认（解开「要不要出代码」）：** `review.status=approved` 且 `review.confirmed_by=human`。没有则拒绝，提示先确认这版用例。
+2. **导出到 `.export/`：** 人再说「导出 / 导出禅道 / 给我 Postman / 生成 pytest / 生成 Playwright」。生成物只进 `.export/`，不要写进 `tests/`。
+3. **再同意才进 `tests/`：** 人再说「进 tests / 同步到测试目录 / 正式入库自动化」。这时才 `promote`。没说就停在 `.export/`。
+
+同一句话里既确认又要求导出（「通过，帮我导出禅道」）视为门 1 + 门 2 一起开，仍不自动进 `tests/`。
 
 ## 前置
 
-1. `cases/<module>/suite.yaml` 的 `review.status` 必须是 `approved`。否则拒绝，让用户先跑 `test-case-review`。
-2. 先跑 `python scripts/tcase.py validate cases/<module>`。
-3. YAML 仍是唯一真相。生成物放 `.export/` 或用户指定目录，默认不要覆盖手写测试，除非用户要求写进 `tests/`。
+1. 先跑 `python scripts/tcase.py validate cases/<module>`。
+2. 导出命令的 `-o` 必须在 `.export/` 下。脚本会拒绝写到 `tests/`。
+3. YAML 仍是唯一真相。
 
-## 命令
+## Agent 执行（人不要记这些命令）
 
 ```bash
 python scripts/tcase.py validate cases/<module>
@@ -27,7 +35,15 @@ python scripts/tcase.py export-pytest cases/<module> -o .export/pytest
 python scripts/tcase.py export-playwright cases/<module> -o .export/playwright
 ```
 
-CSV 列（兼容 Excel，并可导入禅道 / MeterSphere）：用例编号、用例标题、所属模块、用例类型、优先级、前置条件、步骤、预期、关键词、需求追溯、接口或旅程。
+人同意入库后：
+
+```bash
+python scripts/tcase.py promote --src .export/pytest --dest tests/generated/api
+python scripts/tcase.py promote --src .export/playwright --dest tests/generated/e2e
+python scripts/tcase.py promote --src .export/api.http --dest tests/generated/http/api.http
+python scripts/tcase.py promote --src .export/postman.json --dest tests/generated/postman/collection.json
+python scripts/tcase.py promote --src .export/zentao.csv --dest tests/generated/zentao.csv
+```
 
 ## 生成物规则
 
@@ -40,4 +56,6 @@ CSV 列（兼容 Excel，并可导入禅道 / MeterSphere）：用例编号、�
 
 - 为了让脚本能跑而改写 YAML 的 Oracle
 - 把选择器写回 suite.yaml
-- 编译 `rejected` 或 `draft` suite（用户说 `--allow-draft` 除外，并在回复里警告）
+- 把 `confirmed_by` 写成 `human` 来绕过确认
+- 导出 `draft` / `recommended` / `rejected`（用户说「草稿也导出」时才 `--allow-draft`，并警告）
+- 未再同意就把 `.export/` 拷进 `tests/`

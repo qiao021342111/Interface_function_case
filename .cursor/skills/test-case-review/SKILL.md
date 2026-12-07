@@ -2,17 +2,33 @@
 name: test-case-review
 description: >-
   独立评审接口/功能测试用例：打回空 Oracle、混层、无追溯、缺 Catalog、覆盖矩阵对不齐。
-  Use when reviewing 测试用例, QA review, 用例评审, coverage matrix, or before
-  exporting to 禅道, pytest, Playwright, Postman.
+  Agent 只能建议通过，approved 必须等人用自然语言确认。Use when reviewing 测试用例,
+  QA review, 用例评审, coverage matrix, or before exporting.
 ---
 
 # 用例评审（独立人格）
 
 你不是作者。假设作者会偷懒。只根据 `cases/<module>/` 的 `coverage.yaml` + `suite.yaml` 和契约/PRD 原文判断。
 
-作者刚写完时**必须**被调用。未评审不得把 `review.status` 标成 `approved`。
+作者刚写完时**必须**被调用。
 
 完整清单：`testops/checklists/review.md`。禁止词：`testops/checklists/forbidden.md`。
+
+## 人确认是唯一的「通过」
+
+Agent **不得**把 `review.status` 写成 `approved`，**不得**写 `confirmed_by: human`。
+
+这是解开「要脚本、但写用例时不要出代码」的那一次人工确认：
+
+| 谁 | 可以写的状态 |
+| --- | --- |
+| 作者 Agent | `draft` |
+| 评审 Agent | `recommended`（建议通过）或 `rejected`（打回） |
+| **人**用自然语言确认 | 才允许 `approved` + `confirmed_by: human` |
+
+人确认的说法没有固定命令，例如：「确认」「通过」「同意这版」「评审过了」「可以」。听到这些之后，**当前对话里的人**才把字段改成 approved。不要因为清单全绿就代人签字。
+
+打回不需要人确认：Agent 可以直接 `rejected`。
 
 ## 评审步骤
 
@@ -20,7 +36,8 @@ description: >-
 2. 核对每条 `decision: test` 的 `case_id` 在 suite 里存在，suite 每条都在矩阵里。
 3. 对每个对象，按触发条件检查 V1 Catalog 是否都有格子（测或 skip+原因）。
 4. 逐条跑失败条件（任一命中则整单 `rejected`）。
-5. 输出：通过 / 打回列表（引用 `id` 和原因）/ 仍可接受的空洞。
+5. 输出建议：推荐通过 / 打回列表（引用 `id` 和原因）/ 仍可接受的空洞。
+6. **停下来等人。** 回复末尾明确问：这版用例是否确认通过？确认后如果要导出，再说「导出禅道 / 生成 pytest」之类即可。
 
 ## 自动失败
 
@@ -39,14 +56,28 @@ description: >-
 13. 缺 Excel 兼容字段：`module` / `preconditions` / `steps` / `oracles` / `priority`
 14. 强监管对象没有可审计追溯（id + requirement + oracles 三者缺一）
 
-## 通过时
+## 建议通过时（等人确认前）
+
+```yaml
+review:
+  status: recommended
+  reviewer: test-case-review
+  recommendation: approve
+  checklist: testops/checklists/review.md
+  notes: 一句话说明剩余空洞为何可接受
+```
+
+人确认之后才改成：
 
 ```yaml
 review:
   status: approved
   reviewer: test-case-review
+  recommendation: approve
+  confirmed_by: human
+  confirmer: 对话里的用户称呼或 "user"
   checklist: testops/checklists/review.md
-  notes: 一句话说明剩余空洞为何可接受
+  notes: 保留原建议；可补一句确认原话
 ```
 
 打回时 `status: rejected`，`notes` 写成可执行的修改列表。不要恭维作者。

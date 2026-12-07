@@ -7,7 +7,9 @@
 - [ ] 有覆盖矩阵
 - [ ] 有不测 / 延后清单（skip/defer + 原因）
 - [ ] 有 suite，且每条 test 格子都有 case
-- [ ] `review.status` 仍是 draft 或 rejected 时不得导出
+- [ ] `review.status` 不是 `approved` 或缺少 `confirmed_by: human` 时不得导出
+- [ ] Agent 不得代写 `confirmed_by: human`；等人用自然语言确认
+- [ ] 导出只进 `.export/`；再同意才进 `tests/`
 
 ## 追溯与形态
 

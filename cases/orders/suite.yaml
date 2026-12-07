@@ -3,6 +3,9 @@ module: 订单
 review:
   status: approved
   reviewer: test-case-review
+  recommendation: approve
+  confirmed_by: human
+  confirmer: gold-fixture
   checklist: testops/checklists/review.md
   notes: 毒消息观测接口未就绪已 defer；文件合法最小件由功能旅程覆盖可见性。
 cases:

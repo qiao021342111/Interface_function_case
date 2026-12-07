@@ -7,6 +7,7 @@ import argparse
 import csv
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -179,6 +180,11 @@ def load_cases(paths: list[Path]) -> list[tuple[Path, dict, dict]]:
     return out
 
 
+def is_human_approved(suite: dict) -> bool:
+    review = suite.get("review") or {}
+    return review.get("status") == "approved" and review.get("confirmed_by") == "human"
+
+
 def require_approved(items: list[tuple[Path, dict, dict]], allow_draft: bool) -> None:
     if allow_draft:
         print("WARN: --allow-draft，正在编译未批准用例", file=sys.stderr)
@@ -186,15 +192,36 @@ def require_approved(items: list[tuple[Path, dict, dict]], allow_draft: bool) ->
     bad = []
     seen = set()
     for path, suite, _ in items:
-        st = (suite.get("review") or {}).get("status")
-        if st != "approved" and path not in seen:
-            bad.append(f"{path}: review.status={st!r}，拒绝编译")
-            seen.add(path)
+        if path in seen:
+            continue
+        seen.add(path)
+        review = suite.get("review") or {}
+        st = review.get("status")
+        who = review.get("confirmed_by")
+        if st != "approved":
+            bad.append(f"{path}: review.status={st!r}，拒绝编译（需要人确认通过）")
+        elif who != "human":
+            bad.append(
+                f"{path}: review.confirmed_by={who!r}，拒绝编译（Agent 建议通过不算，必须人确认）"
+            )
     if bad:
-        raise SystemExit("\n".join(bad) + "\n需要评审通过，或显式 --allow-draft")
+        raise SystemExit("\n".join(bad) + "\n需要人用自然语言确认后导出，或显式 --allow-draft")
+
+
+def refuse_tests_dest(dest: Path) -> None:
+    dest_res = dest.resolve()
+    tests_root = (ROOT / "tests").resolve()
+    try:
+        dest_res.relative_to(tests_root)
+    except ValueError:
+        return
+    raise SystemExit(
+        f"导出不能写入 {dest}。生成物只进 .export/；人同意入库后再用 promote"
+    )
 
 
 def cmd_export_csv(paths: list[Path], dest: Path, allow_draft: bool) -> None:
+    refuse_tests_dest(dest)
     items = load_cases(paths)
     require_approved(items, allow_draft)
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -230,6 +257,7 @@ def first_request(case: dict) -> dict:
 
 
 def cmd_export_http(paths: list[Path], dest: Path, allow_draft: bool) -> None:
+    refuse_tests_dest(dest)
     items = [
         x
         for x in load_cases(paths)
@@ -259,6 +287,7 @@ def cmd_export_http(paths: list[Path], dest: Path, allow_draft: bool) -> None:
 
 
 def cmd_export_postman(paths: list[Path], dest: Path, allow_draft: bool) -> None:
+    refuse_tests_dest(dest)
     items = [
         x
         for x in load_cases(paths)
@@ -313,6 +342,7 @@ def py_name(case_id: str) -> str:
 
 
 def cmd_export_pytest(paths: list[Path], dest: Path, allow_draft: bool) -> None:
+    refuse_tests_dest(dest)
     items = [
         x
         for x in load_cases(paths)
@@ -353,6 +383,7 @@ def cmd_export_pytest(paths: list[Path], dest: Path, allow_draft: bool) -> None:
 
 
 def cmd_export_playwright(paths: list[Path], dest: Path, allow_draft: bool) -> None:
+    refuse_tests_dest(dest)
     items = [x for x in load_cases(paths) if x[2].get("layer") == "functional"]
     require_approved(items, allow_draft)
     dest.mkdir(parents=True, exist_ok=True)
@@ -379,6 +410,21 @@ def cmd_export_playwright(paths: list[Path], dest: Path, allow_draft: bool) -> N
     print(f"wrote {out}")
 
 
+def cmd_promote(src: Path, dest: Path) -> None:
+    src_res = src if src.is_absolute() else ROOT / src
+    dest_res = dest if dest.is_absolute() else ROOT / dest
+    if not src_res.exists():
+        raise SystemExit(f"没有可入库的导出物: {src_res}")
+    dest_res.parent.mkdir(parents=True, exist_ok=True)
+    if src_res.is_dir():
+        if dest_res.exists():
+            shutil.rmtree(dest_res)
+        shutil.copytree(src_res, dest_res)
+    else:
+        shutil.copy2(src_res, dest_res)
+    print(f"promoted {src_res} -> {dest_res}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Validate and compile YAML test cases")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -399,11 +445,17 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("paths", nargs="*", type=Path, default=[ROOT / "cases"])
         sp.add_argument("-o", "--output", type=Path, default=default)
         sp.add_argument("--allow-draft", action="store_true")
+    promo = sub.add_parser("promote", help="人同意后把 .export/ 同步进 tests/")
+    promo.add_argument("--src", type=Path, required=True)
+    promo.add_argument("--dest", type=Path, required=True)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.cmd == "promote":
+        cmd_promote(args.src, args.dest)
+        return 0
     paths = [p if p.is_absolute() else ROOT / p for p in args.paths]
     if args.cmd == "validate":
         return cmd_validate(paths)
