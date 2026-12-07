@@ -4,6 +4,8 @@ GitHub：**https://github.com/qiao021342111/Interface_function_case**
 
 把资深测试的判断力编码成 Cursor Agent Skill：**先建模和覆盖，再写 YAML**。禅道、Excel、Postman、pytest、Playwright 都是导出，不是源头。
 
+技术评审请先读 **[docs/TECH-REVIEW.md](docs/TECH-REVIEW.md)**（项目是什么、Skill 怎么分工、人怎么用、机器怎么卡住）。
+
 给测试工程师和 AI 用：在 Cursor 里用自然语言说「写用例」，或丢来 OpenAPI / PRD / 原型。**不设斜杠命令。**
 
 ## 在任意项目中安装（你和别人都用这条路径）
