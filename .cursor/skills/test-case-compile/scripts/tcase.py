@@ -22,7 +22,7 @@ FORBIDDEN = ROOT / "testops/checklists/forbidden.yaml"
 
 API_CLICK_RE = re.compile(r"打开浏览器|点击|css selector|data-testid", re.I)
 FUN_SCHEMA_RE = re.compile(r"schema|字段类型|必填校验|content-type", re.I)
-ID_RE = re.compile(r"^(API|FUN|ASY)-[A-Z][A-Z0-9]*(-[A-Z0-9]+)+-[0-9]{3}$")
+ID_RE = re.compile(r"^(API|FUN|ASY)-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-[0-9]{3}$")
 
 ZENTAO_PRIORITY = {"P0": "1", "P1": "2", "P2": "3", "P3": "4"}
 LAYER_ZH = {"api": "接口", "functional": "功能", "async": "异步"}
@@ -38,6 +38,15 @@ CSV_HEADERS = [
     "关键词",
     "需求追溯",
     "接口或旅程",
+]
+XLSX_HEADERS = [
+    "用例编号",
+    "用例标题",
+    "所属模块",
+    "优先级",
+    "前置条件",
+    "步骤",
+    "预期",
 ]
 
 
@@ -65,15 +74,18 @@ def flatten_step(step: Any) -> str:
     return action if not extra else f"{action}（{' '.join(extra)}）"
 
 
-def flatten_oracle(oracle: dict) -> str:
-    return f"[{oracle.get('type')}] {oracle.get('expect')}"
+def flatten_oracle(oracle: dict, *, include_type: bool = False) -> str:
+    expect = str(oracle.get("expect") or "").strip()
+    if include_type:
+        return f"[{oracle.get('type')}] {expect}"
+    return expect
 
 
 def numbered(lines: list[str]) -> str:
     return "\n".join(f"{i}. {line}" for i, line in enumerate(lines, 1))
 
 
-def case_to_row(case: dict, *, zentao_priority: bool) -> dict:
+def case_to_row(case: dict, *, zentao_priority: bool, include_oracle_type: bool) -> dict:
     pri = case.get("priority", "")
     if zentao_priority:
         pri = ZENTAO_PRIORITY.get(pri, "3")
@@ -85,7 +97,10 @@ def case_to_row(case: dict, *, zentao_priority: bool) -> dict:
         "优先级": pri,
         "前置条件": numbered(case.get("preconditions") or []),
         "步骤": numbered(flatten_step(s) for s in case.get("steps") or []),
-        "预期": numbered(flatten_oracle(o) for o in case.get("oracles") or []),
+        "预期": numbered(
+            flatten_oracle(o, include_type=include_oracle_type)
+            for o in case.get("oracles") or []
+        ),
         "关键词": ",".join(case.get("tags") or []),
         "需求追溯": (case.get("trace") or {}).get("requirement", ""),
         "接口或旅程": case.get("object")
@@ -250,7 +265,7 @@ def cmd_export_csv(paths: list[Path], dest: Path, allow_draft: bool) -> None:
         writer = csv.DictWriter(f, fieldnames=CSV_HEADERS)
         writer.writeheader()
         for _, _, case in items:
-            writer.writerow(case_to_row(case, zentao_priority=True))
+            writer.writerow(case_to_row(case, zentao_priority=True, include_oracle_type=False))
     print(f"wrote {dest} ({len(items)} rows)")
 
 
@@ -287,21 +302,17 @@ def cmd_export_xlsx(paths: list[Path], dest: Path, allow_draft: bool) -> None:
         "P3": PatternFill("solid", fgColor="E2EFDA"),
     }
     widths = {
-        "用例编号": 24,
+        "用例编号": 14,
         "用例标题": 42,
-        "所属模块": 16,
-        "用例类型": 10,
+        "所属模块": 20,
         "优先级": 10,
-        "前置条件": 36,
+        "前置条件": 40,
         "步骤": 36,
-        "预期": 48,
-        "关键词": 22,
-        "需求追溯": 16,
-        "接口或旅程": 18,
+        "预期": 52,
     }
 
-    ws.append(list(CSV_HEADERS))
-    for col, name in enumerate(CSV_HEADERS, 1):
+    ws.append(list(XLSX_HEADERS))
+    for col, name in enumerate(XLSX_HEADERS, 1):
         cell = ws.cell(1, col)
         cell.font = header_font
         cell.fill = header_fill
@@ -310,14 +321,14 @@ def cmd_export_xlsx(paths: list[Path], dest: Path, allow_draft: bool) -> None:
         ws.column_dimensions[get_column_letter(col)].width = widths.get(name, 16)
 
     for _, _, case in items:
-        row = case_to_row(case, zentao_priority=False)
-        ws.append([row[h] for h in CSV_HEADERS])
+        row = case_to_row(case, zentao_priority=False, include_oracle_type=False)
+        ws.append([row[h] for h in XLSX_HEADERS])
         r = ws.max_row
-        for col in range(1, len(CSV_HEADERS) + 1):
+        for col in range(1, len(XLSX_HEADERS) + 1):
             cell = ws.cell(r, col)
             cell.alignment = wrap
             cell.border = thin
-        pri_cell = ws.cell(r, CSV_HEADERS.index("优先级") + 1)
+        pri_cell = ws.cell(r, XLSX_HEADERS.index("优先级") + 1)
         fill = p_fills.get(str(pri_cell.value))
         if fill:
             pri_cell.fill = fill

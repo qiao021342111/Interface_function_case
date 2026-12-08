@@ -22,7 +22,7 @@ description: >-
 
 ## 用例形状
 
-- `id`: `FUN-<JOURNEY>-<INTENT>-<nnn>`
+- `id`: 短码 `FUN-<模块缩写>-<nnn>`（如 `FUN-JG-001`），不要 `FUN-BOOK-RESULT-001` 这种长编号
 - `layer`: `functional`
 - `journey`: 旅程 ID
 - `trace.requirement` 必填；有原型则填 `trace.prototype`

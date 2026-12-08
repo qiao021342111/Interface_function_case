@@ -15,111 +15,111 @@ cells:
   - id: C-BOOK-PAID
     dim: "旅程预约结果 × 申请人 × 官网已预约+支付已保留"
     decision: test
-    case_id: FUN-BOOK-RESULT-001
+    case_id: FUN-JG-001
   - id: C-BOOK-PENDING
     dim: "旅程预约结果 × 申请人 × 官网已保留+待支付"
     decision: test
-    case_id: FUN-BOOK-RESULT-010
+    case_id: FUN-JG-010
   - id: C-BOOK-UNAVAILABLE
     dim: "旅程预约结果 × 申请人 × 时间不可用"
     decision: test
-    case_id: FUN-BOOK-RESULT-020
+    case_id: FUN-JG-020
   - id: C-PAY-QR
     dim: "旅程扫码付款 × 申请人 × 主成功展示"
     decision: test
-    case_id: FUN-PAY-QR-001
+    case_id: FUN-SM-001
   - id: C-PAY-EXPIRED
     dim: "旅程扫码付款 × 二维码过期"
     decision: test
-    case_id: FUN-PAY-QR-010
+    case_id: FUN-SM-010
   - id: C-COUNTDOWN-MINUS10
     dim: "倒计时 × 爬虫剩余时间减10分钟 × 不可暂停"
     decision: test
-    case_id: FUN-PAY-COUNTDOWN-001
+    case_id: FUN-DJ-001
   - id: C-COUNTDOWN-END
     dim: "倒计时刚好到期 × 未付款"
     decision: test
-    case_id: FUN-PAY-COUNTDOWN-010
+    case_id: FUN-DJ-010
   - id: C-NOTIFY
     dim: "进入待付款 × 有可付款订单通知"
     decision: test
-    case_id: FUN-PAY-COUNTDOWN-020
+    case_id: FUN-DJ-020
   - id: C-SYNC-SUCCESS
     dim: "我已付款 × 已预约+支付已保留"
     decision: test
-    case_id: FUN-SYNC-PAID-001
+    case_id: FUN-TB-001
   - id: C-SYNC-STILL-UNPAID
     dim: "我已付款 × 已保留+未支付"
     decision: test
-    case_id: FUN-SYNC-PAID-010
+    case_id: FUN-TB-010
   - id: C-SYNC-REOPEN
     dim: "我已付款 × 官网可预约"
     decision: test
-    case_id: FUN-SYNC-PAID-020
+    case_id: FUN-TB-020
   - id: C-SYNC-FAIL
     dim: "我已付款 × 不可预约"
     decision: test
-    case_id: FUN-SYNC-PAID-030
+    case_id: FUN-TB-030
   - id: C-SYNC-IDEMP
     dim: "我已付款 × 重复点击"
     decision: test
-    case_id: FUN-SYNC-PAID-040
+    case_id: FUN-TB-040
   - id: C-SYNC-ILLEGAL
     dim: "非法迁移 × 预约成功点我已付款"
     decision: test
-    case_id: FUN-SYNC-PAID-050
+    case_id: FUN-TB-050
   - id: C-RESCHEDULE-OK
     dim: "改约 × 预约成功 × 官网有改约按钮 × 倒计时2小时"
     decision: test
-    case_id: FUN-CHG-OK-001
+    case_id: FUN-GY-001
   - id: C-RESCHEDULE-NOBTN
     dim: "改约 × 官网无改约按钮"
     decision: test
-    case_id: FUN-CHG-NOBTN-010
+    case_id: FUN-GY-010
   - id: C-RESCHEDULE-STATE
     dim: "改约 × 待付款订单不显示改约"
     decision: test
-    case_id: FUN-CHG-STATE-020
+    case_id: FUN-GY-020
   - id: C-RESCHEDULE-ONCE
     dim: "改约 × 已改过1次再改"
     decision: test
-    case_id: FUN-CHG-ONCE-030
+    case_id: FUN-GY-030
   - id: C-RESCHEDULE-48H
     dim: "改约 × 距预约不足48小时"
     decision: test
-    case_id: FUN-CHG-48H-040
+    case_id: FUN-GY-040
   - id: C-LIST-PENDING
     dim: "订单列表 × 待付款突出+支付弹窗+倒计时"
     decision: test
-    case_id: FUN-ORDER-LIST-001
+    case_id: FUN-LB-001
   - id: C-LIST-FILTER
     dim: "订单列表 × 筛选待付款"
     decision: test
-    case_id: FUN-ORDER-FILTER-001
+    case_id: FUN-LB-010
   - id: C-LIST-EMPTY
     dim: "订单列表 × 无订单空态"
     decision: test
-    case_id: FUN-ORDER-EMPTY-001
+    case_id: FUN-LB-020
   - id: C-AUTHZ-CROSS
     dim: "申请人 U2 不可见 U1 待付款订单与付款码"
     decision: test
-    case_id: FUN-ORDER-AUTH-010
+    case_id: FUN-LB-030
   - id: C-OPS-SYNC
     dim: "运营后台法国订单 × 同步状态"
     decision: test
-    case_id: FUN-OPS-SYNC-001
+    case_id: FUN-YY-001
   - id: C-OPS-TICKET
     dim: "工单 × 同步状态 × 复制订单错误信息隔离"
     decision: test
-    case_id: FUN-OPS-TICKET-001
+    case_id: FUN-GD-001
   - id: C-ASYNC-TIMEOUT
     dim: "到期任务 × 待付款超时 → 预约失败；系统不轮询支付完成"
     decision: test
-    case_id: ASY-PAY-TIMEOUT-001
+    case_id: ASY-DJ-001
   - id: C-CONCUR-MULTI
     dim: "同一用户并发多个预约"
     decision: test
-    case_id: FUN-BOOK-CONCUR-001
+    case_id: FUN-JG-030
   - id: C-SKIP-US01
     dim: "US-01 时间选择与预约发起"
     decision: skip
@@ -151,7 +151,7 @@ cells:
   - id: C-SKIP-POLL
     dim: "系统主动轮询官网支付完成"
     decision: skip
-    reason: PRD 明确系统不主动轮询；由 ASY-PAY-TIMEOUT-001 断言无轮询副作用
+    reason: PRD 明确系统不主动轮询；由 ASY-DJ-001 断言无轮询副作用
 waivers:
   - catalog: money
     reason: 系统不记录实付金额，只透传官网二维码与支付窗口

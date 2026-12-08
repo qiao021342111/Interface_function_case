@@ -14,7 +14,7 @@
 | 6 | 风险 | 默认按 **ToB 多租户 + 资金/库存/券 + 强监管审计** 写硬门禁。内部工具必须用 `waivers` 显式跳过。 |
 | 7 | V1 Catalog | authz、list、money、file、idempotency、concurrency、time、state。另加 **async**（形态里选了异步）。compat / observability 本期不做硬门禁。 |
 | 8 | 工具链 | Apifox、Postman、pytest、Playwright、禅道 / MeterSphere。 |
-| 9 | 用例形态 | 步骤/预期中文；编号/tag/path 英文；P0–P3；必须追溯；必须过评审；导出兼容 Excel 列：模块、前置、步骤、预期、优先级。 |
+| 9 | 用例形态 | 步骤/预期中文；编号短码英文；P0–P3；必须追溯；必须过评审。功能 Excel 列：编号、标题、所属模块（按章节细化）、优先级、前置、步骤、预期。不要类型/关键词/追溯/旅程列；预期不要 oracle 类型标签和英文状态码。 |
 | 10 | 调用 | 见下方「矛盾处理」。 |
 
 ## 矛盾处理
@@ -48,5 +48,5 @@
 3. 涉及租户、金额、库存、券、支付、文件、状态机时，对应 Catalog 缺项 = 评审失败。
 4. 功能用例必须标注 `covered_by_api`，禁止重复做字段类型校验。
 5. 导出适配器不得反客为主：禅道字段不能进入对象模型。
-6. **功能用例给人评审的格式是 Excel。** YAML 仍是唯一真相；写完 suite 立刻 `export-xlsx --allow-draft` 到 `cases/<module>/`。禅道 CSV / 脚本仍须人确认后进 `.export/`。
+6. **功能用例给人评审的格式是 Excel。** YAML 仍是唯一真相；写完 suite 立刻 `export-xlsx --allow-draft` 到 `cases/<module>/`。禅道 CSV / 脚本仍须人确认后进 `.export/`。Excel 不要类型/关键词/追溯/旅程列；编号短码；模块按章节拆；预期用需求原文，不要 `[ui]` 和英文状态码。
 7. 对用户不要提示文档里没有的 skip/defer（没给的 OpenAPI、没写的金额/上传、范围外模块）。

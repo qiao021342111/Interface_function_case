@@ -76,12 +76,34 @@ def test_export_xlsx_keeps_p_priority(tmp_path: Path) -> None:
     wb = load_workbook(dest)
     ws = wb.active
     headers = [c.value for c in ws[1]]
-    for col in ("所属模块", "前置条件", "步骤", "预期", "优先级", "用例编号"):
-        assert col in headers
+    assert headers == list(tcase.XLSX_HEADERS)
+    for dropped in ("用例类型", "关键词", "需求追溯", "接口或旅程"):
+        assert dropped not in headers
     rows = list(ws.iter_rows(min_row=2, values_only=True))
     assert any("FUN-CHECKOUT-MAIN-001" in (r[0] or "") for r in rows)
+    blob = "\n".join(str(c) for r in rows for c in r)
+    assert "[ui]" not in blob
+    assert "[consistency]" not in blob
     pri_idx = headers.index("优先级")
     assert {r[pri_idx] for r in rows} <= {"P0", "P1", "P2", "P3"}
+
+
+def test_france_visa_xlsx_uses_prd_wording(tmp_path: Path) -> None:
+    dest = tmp_path / "visa.xlsx"
+    tcase.cmd_export_xlsx([ROOT / "cases/france-visa-pay"], dest, allow_draft=True)
+    from openpyxl import load_workbook
+
+    wb = load_workbook(dest)
+    ws = wb.active
+    blob = "\n".join(str(c) for row in ws.iter_rows(values_only=True) for c in row)
+    assert "预约成功" in blob
+    assert "booked_success" not in blob
+    assert "[ui]" not in blob
+    assert "用例类型" not in blob
+    modules = {row[2] for row in ws.iter_rows(min_row=2, values_only=True)}
+    assert "法国签证付费" not in modules
+    assert "预约结果处理" in modules
+    assert "扫码付款" in modules
 
 
 def test_export_csv_excel_columns(tmp_path: Path) -> None:

@@ -93,7 +93,7 @@ V1 硬门禁 Catalog：`authz` `list` `money` `file` `idempotency` `concurrency`
 python scripts/tcase.py export-xlsx cases/<module> -o cases/<module>/<模块名>-功能用例.xlsx --allow-draft
 ```
 
-Excel 列：用例编号、用例标题、所属模块、用例类型、优先级（保持 P0–P3）、前置条件、步骤、预期、关键词、需求追溯、接口或旅程。
+功能 Excel 列只要：用例编号、用例标题、所属模块、优先级（P0–P3）、前置条件、步骤、预期。不要导出用例类型、关键词、需求追溯、接口或旅程。编号用短码（如 `FUN-JG-001`），所属模块按需求章节拆细，不要整表一个产品名。预期只用文档中文（状态写成「预约成功」这类原文），禁止 `[ui]` / `[consistency]` 和英文状态码（如 `status=booked_success`）。
 
 ### E. Gate
 
