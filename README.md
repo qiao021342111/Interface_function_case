@@ -32,7 +32,7 @@ Teams / Enterprise 还可以把本仓库加到团队 Marketplace，同事在 Cus
 
 你既要自动化脚本，又不想写用例时就倒出代码。做法是把开关交给人，只确认一次：
 
-1. Agent 写 `cases/` 里的 YAML，评审最多标成 `recommended`。
+1. Agent 写 `cases/` 里的 YAML，并立刻给出 **功能评审 Excel（.xlsx）**。评审最多标成 `recommended`。
 2. 你说「确认 / 通过 / 同意这版」→ 才变成 `approved` + `confirmed_by: human`。
 3. 你再说「导出禅道 / 给我 Postman / 生成 pytest」→ 才编译到 **`.export/`**。
 4. 你以后再说「进 tests」→ 才从 `.export/` 同步到 `tests/generated/`。
@@ -45,8 +45,8 @@ GitHub CI 只校验 YAML 和本仓库单测，不导出、不打真实接口。�
 
 1. 把 `.cursor/skills/`、`testops/`、`scripts/` 放进业务仓或测试仓（或直接在本仓库练习）。
 2. 说：「按内部 Skill 给 `POST /v1/orders` 写接口用例和结算旅程功能用例」。
-3. Agent 先给覆盖矩阵和不测清单，再写 `cases/<module>/`，再给出评审建议，然后**停下来等你确认**。
-4. 确认后若要脚本，再说导出；默认进 `.export/`。
+3. Agent 写 `cases/<module>/`（YAML + **功能 Excel**），再给出评审建议，然后**停下来等你确认**。文档没写的能力不会出现在给你的不测清单里。
+4. 确认后若要脚本 / 禅道 CSV，再说导出；默认进 `.export/`。功能 Excel 不用等这步。
 
 金样在 [`cases/orders/`](cases/orders/)，契约在 [`testops/fixtures/orders.openapi.yaml`](testops/fixtures/orders.openapi.yaml)。
 

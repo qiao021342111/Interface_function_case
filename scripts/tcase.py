@@ -73,6 +73,27 @@ def numbered(lines: list[str]) -> str:
     return "\n".join(f"{i}. {line}" for i, line in enumerate(lines, 1))
 
 
+def case_to_row(case: dict, *, zentao_priority: bool) -> dict:
+    pri = case.get("priority", "")
+    if zentao_priority:
+        pri = ZENTAO_PRIORITY.get(pri, "3")
+    return {
+        "用例编号": case["id"],
+        "用例标题": case["title"],
+        "所属模块": case.get("module", ""),
+        "用例类型": LAYER_ZH.get(case.get("layer"), case.get("layer")),
+        "优先级": pri,
+        "前置条件": numbered(case.get("preconditions") or []),
+        "步骤": numbered(flatten_step(s) for s in case.get("steps") or []),
+        "预期": numbered(flatten_oracle(o) for o in case.get("oracles") or []),
+        "关键词": ",".join(case.get("tags") or []),
+        "需求追溯": (case.get("trace") or {}).get("requirement", ""),
+        "接口或旅程": case.get("object")
+        or case.get("journey")
+        or (case.get("trace") or {}).get("openapi", ""),
+    }
+
+
 def iter_suite_files(paths: list[Path]) -> list[Path]:
     files: list[Path] = []
     for p in paths:
@@ -229,23 +250,82 @@ def cmd_export_csv(paths: list[Path], dest: Path, allow_draft: bool) -> None:
         writer = csv.DictWriter(f, fieldnames=CSV_HEADERS)
         writer.writeheader()
         for _, _, case in items:
-            writer.writerow(
-                {
-                    "用例编号": case["id"],
-                    "用例标题": case["title"],
-                    "所属模块": case.get("module", ""),
-                    "用例类型": LAYER_ZH.get(case.get("layer"), case.get("layer")),
-                    "优先级": ZENTAO_PRIORITY.get(case.get("priority"), "3"),
-                    "前置条件": numbered(case.get("preconditions") or []),
-                    "步骤": numbered(flatten_step(s) for s in case.get("steps") or []),
-                    "预期": numbered(flatten_oracle(o) for o in case.get("oracles") or []),
-                    "关键词": ",".join(case.get("tags") or []),
-                    "需求追溯": (case.get("trace") or {}).get("requirement", ""),
-                    "接口或旅程": case.get("object")
-                    or case.get("journey")
-                    or (case.get("trace") or {}).get("openapi", ""),
-                }
-            )
+            writer.writerow(case_to_row(case, zentao_priority=True))
+    print(f"wrote {dest} ({len(items)} rows)")
+
+
+def cmd_export_xlsx(paths: list[Path], dest: Path, allow_draft: bool) -> None:
+    """Human-review Excel. Priority stays P0–P3. Allowed as a draft for QA to read."""
+    refuse_tests_dest(dest)
+    items = load_cases(paths)
+    require_approved(items, allow_draft)
+    try:
+        from openpyxl import Workbook
+        from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+        from openpyxl.utils import get_column_letter
+    except ImportError as exc:
+        raise SystemExit("需要 openpyxl：pip install openpyxl") from exc
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "功能用例"
+    header_font = Font(bold=True, color="FFFFFF")
+    header_fill = PatternFill("solid", fgColor="1F4E79")
+    header_align = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    wrap = Alignment(vertical="top", wrap_text=True)
+    thin = Border(
+        left=Side(style="thin", color="D9D9D9"),
+        right=Side(style="thin", color="D9D9D9"),
+        top=Side(style="thin", color="D9D9D9"),
+        bottom=Side(style="thin", color="D9D9D9"),
+    )
+    p_fills = {
+        "P0": PatternFill("solid", fgColor="F4CCCC"),
+        "P1": PatternFill("solid", fgColor="FCE4D6"),
+        "P2": PatternFill("solid", fgColor="FFF2CC"),
+        "P3": PatternFill("solid", fgColor="E2EFDA"),
+    }
+    widths = {
+        "用例编号": 24,
+        "用例标题": 42,
+        "所属模块": 16,
+        "用例类型": 10,
+        "优先级": 10,
+        "前置条件": 36,
+        "步骤": 36,
+        "预期": 48,
+        "关键词": 22,
+        "需求追溯": 16,
+        "接口或旅程": 18,
+    }
+
+    ws.append(list(CSV_HEADERS))
+    for col, name in enumerate(CSV_HEADERS, 1):
+        cell = ws.cell(1, col)
+        cell.font = header_font
+        cell.fill = header_fill
+        cell.alignment = header_align
+        cell.border = thin
+        ws.column_dimensions[get_column_letter(col)].width = widths.get(name, 16)
+
+    for _, _, case in items:
+        row = case_to_row(case, zentao_priority=False)
+        ws.append([row[h] for h in CSV_HEADERS])
+        r = ws.max_row
+        for col in range(1, len(CSV_HEADERS) + 1):
+            cell = ws.cell(r, col)
+            cell.alignment = wrap
+            cell.border = thin
+        pri_cell = ws.cell(r, CSV_HEADERS.index("优先级") + 1)
+        fill = p_fills.get(str(pri_cell.value))
+        if fill:
+            pri_cell.fill = fill
+        ws.row_dimensions[r].height = 72
+
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+    wb.save(dest)
     print(f"wrote {dest} ({len(items)} rows)")
 
 
@@ -430,13 +510,15 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
     v = sub.add_parser("validate", help="schema + 禁止词 + 矩阵对齐")
     v.add_argument("paths", nargs="*", type=Path, default=[ROOT / "cases"])
-    csvp = sub.add_parser("export-csv", help="禅道/Excel CSV")
+    csvp = sub.add_parser("export-csv", help="禅道 CSV（优先级映射为 1–4）")
+    xlsxp = sub.add_parser("export-xlsx", help="给人评审的 Excel（优先级保持 P0–P3）")
     http = sub.add_parser("export-http", help="httpyac .http")
     pm = sub.add_parser("export-postman", help="Postman/Apifox v2.1")
     py = sub.add_parser("export-pytest", help="pytest 骨架")
     pw = sub.add_parser("export-playwright", help="Playwright 骨架")
     for sp, default in [
         (csvp, ROOT / ".export/zentao.csv"),
+        (xlsxp, ROOT / ".export/cases.xlsx"),
         (http, ROOT / ".export/api.http"),
         (pm, ROOT / ".export/postman.json"),
         (py, ROOT / ".export/pytest"),
@@ -463,6 +545,8 @@ def main(argv: list[str] | None = None) -> int:
     out: Path = args.output if args.output.is_absolute() else ROOT / args.output
     if args.cmd == "export-csv":
         cmd_export_csv(paths, out, allow)
+    elif args.cmd == "export-xlsx":
+        cmd_export_xlsx(paths, out, allow)
     elif args.cmd == "export-http":
         cmd_export_http(paths, out, allow)
     elif args.cmd == "export-postman":

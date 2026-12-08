@@ -68,6 +68,22 @@ def test_matrix_mismatch_fails() -> None:
     assert "API-ORDER-CREATE-777" in blob
 
 
+def test_export_xlsx_keeps_p_priority(tmp_path: Path) -> None:
+    dest = tmp_path / "cases.xlsx"
+    tcase.cmd_export_xlsx([ROOT / "cases/orders"], dest, allow_draft=False)
+    from openpyxl import load_workbook
+
+    wb = load_workbook(dest)
+    ws = wb.active
+    headers = [c.value for c in ws[1]]
+    for col in ("所属模块", "前置条件", "步骤", "预期", "优先级", "用例编号"):
+        assert col in headers
+    rows = list(ws.iter_rows(min_row=2, values_only=True))
+    assert any("FUN-CHECKOUT-MAIN-001" in (r[0] or "") for r in rows)
+    pri_idx = headers.index("优先级")
+    assert {r[pri_idx] for r in rows} <= {"P0", "P1", "P2", "P3"}
+
+
 def test_export_csv_excel_columns(tmp_path: Path) -> None:
     dest = tmp_path / "zentao.csv"
     tcase.cmd_export_csv([ROOT / "cases/orders"], dest, allow_draft=False)

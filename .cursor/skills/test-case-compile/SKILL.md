@@ -13,7 +13,7 @@ description: >-
 ## 两道人的门
 
 1. **一次确认（解开「要不要出代码」）：** `review.status=approved` 且 `review.confirmed_by=human`。没有则拒绝，提示先确认这版用例。
-2. **导出到 `.export/`：** 人再说「导出 / 导出禅道 / 给我 Postman / 生成 pytest / 生成 Playwright」。生成物只进 `.export/`，不要写进 `tests/`。
+2. **导出到 `.export/`：** 人再说「导出 / 导出禅道 / 给我 Postman / 生成 pytest / 生成 Playwright」。生成物只进 `.export/`，不要写进 `tests/`。功能评审用的 `.xlsx` 在写用例时已经放到 `cases/<module>/`，不要等这道门。
 3. **再同意才进 `tests/`：** 人再说「进 tests / 同步到测试目录 / 正式入库自动化」。这时才 `promote`。没说就停在 `.export/`。
 
 同一句话里既确认又要求导出（「通过，帮我导出禅道」）视为门 1 + 门 2 一起开，仍不自动进 `tests/`。
@@ -29,6 +29,7 @@ description: >-
 
 ```bash
 python scripts/tcase.py validate cases/<module>
+python scripts/tcase.py export-xlsx cases/<module> -o cases/<module>/<模块>-功能用例.xlsx --allow-draft
 python scripts/tcase.py export-csv cases/<module> -o .export/zentao.csv
 python scripts/tcase.py export-http cases/<module> -o .export/api.http
 python scripts/tcase.py export-postman cases/<module> -o .export/postman.json

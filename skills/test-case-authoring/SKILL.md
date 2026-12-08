@@ -10,7 +10,7 @@ description: >-
 
 # 测试用例编写（路由）
 
-你是公司内部用例设计操作系统的**作者**。先建模和覆盖，再写 YAML。不要先填 Excel。
+你是公司内部用例设计操作系统的**作者**。先建模和覆盖，再写 YAML（仓库真相）。**功能用例给人看的交付物是 Excel（.xlsx）**，写完 suite 后立刻导出，不要等人说「导出」才给表。不要先手填 Excel。
 
 读 [`docs/DECISIONS.md`](../../../docs/DECISIONS.md) 作为已锁定约束。细则按需加载，不要把所有 catalog 一次塞进上下文。
 
@@ -32,8 +32,8 @@ description: >-
 6. 优先级只用 `P0|P1|P2|P3`。
 7. 每条用例必须有 `trace.requirement`。缺 PRD 时用 `UNMAPPED` 并写原因。
 8. 默认风险档 = ToB 多租户 + 资金/库存/券 + 强监管。内部工具跳过门禁必须写 `waivers`。
-9. 产出到 `cases/<module>/`：`coverage.yaml` + `suite.yaml`。不要写进 `src/`。
-10. 未要求时**不要**生成 pytest / Playwright / Postman。导出只进 `.export/`；未经再说一遍同意，不要写进 `tests/`。
+9. 产出到 `cases/<module>/`：`coverage.yaml` + `suite.yaml`。功能用例另产一份 `.xlsx` 到同目录，供人用 Excel 评审。不要写进 `src/`。
+10. 未要求时**不要**生成 pytest / Playwright / Postman / 禅道 CSV。那些仍只进 `.export/`，且须人确认后才 compile。未经再说一遍同意，不要写进 `tests/`。功能评审 Excel 不受这道门限制。
 11. **不得**把 `review.status` 写成 `approved`，**不得**写 `confirmed_by: human`。那是人的签字。
 
 ## 必读（按需，不要全开）
@@ -85,15 +85,25 @@ V1 硬门禁 Catalog：`authz` `list` `money` `file` `idempotency` `concurrency`
 
 ### D. Compile YAML
 
-按 `testops/schemas/case.schema.json` 写 `suite.yaml`。一条用例一个主目的。Excel 兼容字段必须能导出来：`module`（模块）、`preconditions`（前置）、`steps`（步骤）、`oracles`（预期）、`priority`（优先级）。
+按 `testops/schemas/case.schema.json` 写 `suite.yaml`。一条用例一个主目的。Excel 字段必须能导出来：`module`（模块）、`preconditions`（前置）、`steps`（步骤）、`oracles`（预期）、`priority`（优先级）。
+
+写完立刻：
+
+```bash
+python scripts/tcase.py export-xlsx cases/<module> -o cases/<module>/<模块名>-功能用例.xlsx --allow-draft
+```
+
+Excel 列：用例编号、用例标题、所属模块、用例类型、优先级（保持 P0–P3）、前置条件、步骤、预期、关键词、需求追溯、接口或旅程。
 
 ### E. Gate
 
 读取并执行 `.cursor/skills/test-case-review/SKILL.md`。Agent 最多写 `recommended` 或 `rejected`。然后**停下来等人用自然语言确认**。
 
-被打回则改到建议通过为止，或把做不到的写成 `waivers` / 不测清单。
+被打回则改到建议通过为止，或把做不到的写成 `waivers`。
 
-最后在回复里按这个顺序给用户：覆盖摘要 → 不测清单 → 用例条数（按 P 级） → 文件路径 → **请人确认这版是否通过**。不要只丢一个 YAML 块，也不要接着导出。
+最后在回复里按这个顺序给用户：覆盖摘要 → 用例条数（按 P 级） → **Excel 路径** → **请人确认这版是否通过**。给人看 Excel，不要只丢 YAML。不要生成 pytest / Playwright。
+
+**不要**在回复里列出文档未涉及的 skip/defer（文档没写的接口、金额、上传、范围外模块等）。覆盖矩阵内部仍可记 skip；只对用户说文档里写了、但本套故意不测的点。
 
 ## 缺输入时问什么（一次问完，不要连环盘问）
 
@@ -101,4 +111,4 @@ V1 硬门禁 Catalog：`authz` `list` `money` `file` `idempotency` `concurrency`
 2. 需求 ID / 规则原文是哪几条？
 3. 角色有哪些？是否多租户？
 4. 本需求是否动资金、库存、券、文件、状态机、异步消息？
-5. 确认通过之后，要不要导出到 `.export/`（禅道 / Postman / pytest / Playwright）？进 `tests/` 要再问一次。
+5. 确认通过之后，要不要再导出禅道 CSV / Postman / pytest / Playwright 到 `.export/`？进 `tests/` 要再问一次。功能 Excel 已经给过，不必再问「要不要表」。

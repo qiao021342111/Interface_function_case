@@ -23,7 +23,7 @@
 
 用**一次人工确认**解开矛盾：Agent 只能建议通过，不能自己把用例变成可导出资产。
 
-**默认行为：** 写用例只交付设计件（覆盖矩阵 + YAML + 不测清单），**不**倒出 pytest / Playwright / Postman。
+**默认行为：** 写用例交付覆盖矩阵 + YAML（仓库真相）+ **功能评审 Excel（.xlsx，给人看）**。**不**倒出 pytest / Playwright / Postman / 禅道 CSV。文档未涉及的能力不要写进给用户的不测清单。
 
 **一次人确认：** 人用自然语言说「确认 / 通过 / 同意这版用例」之后，才把 `review.status` 写成 `approved` 且 `confirmed_by: human`。没有这道门，导出一律拒绝。
 
@@ -48,3 +48,5 @@
 3. 涉及租户、金额、库存、券、支付、文件、状态机时，对应 Catalog 缺项 = 评审失败。
 4. 功能用例必须标注 `covered_by_api`，禁止重复做字段类型校验。
 5. 导出适配器不得反客为主：禅道字段不能进入对象模型。
+6. **功能用例给人评审的格式是 Excel。** YAML 仍是唯一真相；写完 suite 立刻 `export-xlsx --allow-draft` 到 `cases/<module>/`。禅道 CSV / 脚本仍须人确认后进 `.export/`。
+7. 对用户不要提示文档里没有的 skip/defer（没给的 OpenAPI、没写的金额/上传、范围外模块）。
