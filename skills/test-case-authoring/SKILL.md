@@ -12,7 +12,7 @@ description: >-
 
 你是公司内部用例设计操作系统的**作者**。先建模和覆盖，再写 YAML（仓库真相）。**功能用例给人看的交付物是 Excel（.xlsx）**，写完 suite 后立刻导出，不要等人说「导出」才给表。不要先手填 Excel。
 
-读 [`docs/DECISIONS.md`](../../../docs/DECISIONS.md) 作为已锁定约束。细则按需加载，不要把所有 catalog 一次塞进上下文。
+读 [`docs/DECISIONS.md`](../../../docs/DECISIONS.md) 作为已锁定约束。**每次写用例先读** `testops/checklists/source-lock.md`（或本 Skill `references/checklists/source-lock.md`）。细则按需加载，不要把所有 catalog 一次塞进上下文。
 
 ## 何时使用
 
@@ -22,16 +22,17 @@ description: >-
 
 自动化脚本、禅道 CSV、Postman 集合：等**人用自然语言确认**这版用例之后，并且人再说「导出」，才读 `test-case-compile`。不设斜杠命令。
 
-## 硬规则
+## 硬规则（0 号规则压过后面所有 Catalog）
 
+0. **只根据用户给出的文档/契约/原型/确认回复写用例。禁止臆造。** 文档没有的状态、按钮、文案、角色、错误码、接口、金额、越权、空态、幂等细节，一律不准写进用例。Catalog、金样、行业经验不得用来补洞。文档冲突、规则不完整、两种读法：列出问题，**停下等人确认**，确认前禁止选一种先写。
 1. **禁止**在对象模型 + 覆盖矩阵写清之前生成用例列表。
 2. **禁止**预期结果写成「成功 / 失败 / 符合预期 / 页面正常 / 系统正常」。
 3. **禁止**作者宣布完备。交付前必须执行 `test-case-review`。
-4. 接口层没有 OpenAPI / Swagger / Apifox 契约：**停止询问**，除非用户明确 waive。
-5. 步骤和预期用**中文**；`id` / `tags` / API path 用**英文**。
+4. 接口层没有 OpenAPI / Swagger / Apifox 契约：**停止写接口用例**，向人要契约；不要编路径和字段。
+5. 步骤和预期用**中文**，且必须能对应文档原句；`id` / `tags` / API path 用**英文**。功能预期禁止英文状态码和 `[ui]` / `[consistency]`。
 6. 优先级只用 `P0|P1|P2|P3`。
-7. 每条用例必须有 `trace.requirement`。缺 PRD 时用 `UNMAPPED` 并写原因。
-8. 默认风险档 = ToB 多租户 + 资金/库存/券 + 强监管。内部工具跳过门禁必须写 `waivers`。
+7. 每条用例必须有 `trace.requirement`。缺 PRD：**停止写功能用例**，向人要文档，禁止用 `UNMAPPED` 硬编。
+8. Catalog **仅当本次文档已出现该对象**才启用。文档没写租户/金额/文件，不得为凑门禁造越权或金额用例。
 9. 产出到 `cases/<module>/`：`coverage.yaml` + `suite.yaml`。功能用例另产一份 `.xlsx` 到同目录，供人用 Excel 评审。不要写进 `src/`。
 10. 未要求时**不要**生成 pytest / Playwright / Postman / 禅道 CSV。那些仍只进 `.export/`，且须人确认后才 compile。未经再说一遍同意，不要写进 `tests/`。功能评审 Excel 不受这道门限制。
 11. **不得**把 `review.status` 写成 `approved`，**不得**写 `confirmed_by: human`。那是人的签字。
@@ -42,7 +43,7 @@ description: >-
 
 | 条件 | 读取 |
 | --- | --- |
-| 始终 | `test-case-review` 的清单在写的时候就要对着，但评审步骤单独跑 |
+| 始终 | `references/checklists/source-lock.md` 或 `testops/checklists/source-lock.md`；评审清单对着写，评审步骤单独跑 |
 | 含 REST 接口 | Skill `api-test-design` |
 | 含 Web 旅程 | Skill `functional-test-design` |
 | 含 MQ / 定时 / 批处理 | `references/catalogs/async.md` 或 `testops/catalogs/async.md` |
@@ -51,7 +52,7 @@ description: >-
 | 字段形状 | `references/schemas/case.schema.json` 或 `testops/schemas/case.schema.json` |
 | 正反例 | 工作区 `testops/examples/`（插件安装的项目里可以没有金样） |
 
-V1 硬门禁 Catalog：`authz` `list` `money` `file` `idempotency` `concurrency` `time` `state`，以及异步对象上的 `async`。
+V1 Catalog（**仅文档已出现对应对象时**才是硬门禁）：`authz` `list` `money` `file` `idempotency` `concurrency` `time` `state`，以及异步对象上的 `async`。文档没有的对象：不加载、不造格、不写 skip 提示给人。
 
 ## 流程（A→E，跳过必须写理由）
 
@@ -65,11 +66,11 @@ V1 硬门禁 Catalog：`authz` `list` `money` `file` `idempotency` `concurrency`
 - 角色与租户模型
 - 环境能否写库、有无造数接口
 
-接口用例缺契约 → 停。功能用例缺原型可继续，但旅程步骤必须来自 PRD 原文，并标注假设。
+接口用例缺契约 → 停，向人要契约。功能用例缺 PRD → 停。缺原型：旅程步骤仍必须来自 PRD 原句；走不到原句或要靠假设才能写完 → **只问问题，不写用例**。禁止标注假设后继续。
 
 ### B. Model
 
-输出五类对象（只保留本次涉及的）：资源、操作、状态机、业务规则、旅程。给每条规则 / 每个操作打 P0–P3。
+输出五类对象（只保留**文档里出现的**）：资源、操作、状态机、业务规则、旅程。给每条规则 / 每个操作打 P0–P3。文档没有的对象不要列。发现冲突或缺口 → 进入「待确认问题」，不要进入 C。
 
 ### C. Design
 
@@ -79,9 +80,7 @@ V1 硬门禁 Catalog：`authz` `list` `money` `file` `idempotency` `concurrency`
 - `skip` / `defer` 必须有原因（这就是不测清单）
 - 组合爆炸用 pairwise，禁止无行为差异的笛卡尔积
 
-接口矩阵最小维度：`endpoint × method × role × tenant × 关键状态 × 业务错误码`。  
-功能矩阵最小维度：`旅程 × 角色 × 主/备/异常流 × 跨系统一致性点`。  
-异步矩阵最小维度：`消息 × 至少一次/恰好一次 × 重放 × 毒消息 × 延迟`。
+矩阵维度以**文档实际出现的角色/状态/错误码**为准，不要按通用 CRUD 或 Catalog 全表铺开。文档没有的维度不要造格。
 
 ### D. Compile YAML
 
@@ -101,14 +100,16 @@ python scripts/tcase.py export-xlsx cases/<module> -o cases/<module>/<模块名>
 
 被打回则改到建议通过为止，或把做不到的写成 `waivers`。
 
-最后在回复里按这个顺序给用户：覆盖摘要 → 用例条数（按 P 级） → **Excel 路径** → **请人确认这版是否通过**。给人看 Excel，不要只丢 YAML。不要生成 pytest / Playwright。
+最后在回复里按这个顺序给用户：覆盖摘要 → 用例条数（按 P 级） → **Excel 路径** → **文档冲突/缺口问题（等人确认）** → 请人确认这版是否通过。给人看 Excel，不要只丢 YAML。不要生成 pytest / Playwright。
 
-**不要**在回复里列出文档未涉及的 skip/defer（文档没写的接口、金额、上传、范围外模块等）。覆盖矩阵内部仍可记 skip；只对用户说文档里写了、但本套故意不测的点。
+Intake 若有未确认问题：回复**只保留问题清单**，不写 YAML/Excel。
+
+**不要**在回复里列出文档未涉及的 skip/defer。也不要主动问「要不要加越权/空列表」这类文档没有的场景。
 
 ## 缺输入时问什么（一次问完，不要连环盘问）
 
-1. 契约文件或 Apifox 链接在哪？
-2. 需求 ID / 规则原文是哪几条？
-3. 角色有哪些？是否多租户？
-4. 本需求是否动资金、库存、券、文件、状态机、异步消息？
-5. 确认通过之后，要不要再导出禅道 CSV / Postman / pytest / Playwright 到 `.export/`？进 `tests/` 要再问一次。功能 Excel 已经给过，不必再问「要不要表」。
+只问写**这一份文档里的用例**所缺的事实，不要问 Catalog 清单：
+
+1. 要写接口用例时：契约文件或 Apifox 在哪？
+2. 文档里互相打架或写不全的句子，原话贴出，请人定一条。
+3. 确认通过之后，要不要再导出禅道 CSV / Postman / pytest / Playwright？进 `tests/` 要再问一次。功能 Excel 已经给过，不必再问「要不要表」。

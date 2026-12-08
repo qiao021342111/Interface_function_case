@@ -29,9 +29,6 @@ cases:
     covered_by_api: []
     tags: [book, state, p0]
     automatable: true
-    waivers:
-      - catalog: authz
-        reason: 本条只验状态映射，越权见 FUN-LB-030
     data:
       factory: fr_visa.official_status
       vars: { official_slot: booked, official_pay: reserved }
@@ -163,7 +160,7 @@ cases:
       - action: 尝试任何延长或暂停倒计时的操作（若无入口则确认无入口）
     oracles:
       - type: ui
-        expect: 初始剩余时间为 71 小时 50 分钟（官网剩余 72 小时减 10 分钟）；无暂停/延长控件；刷新后剩余时间只随时钟减少，不回跳增加
+        expect: 初始剩余时间为 71 小时 50 分钟（官网剩余 72 小时减 10 分钟）；倒计时不可暂停或延长
     covered_by_api: []
     tags: [time, countdown, p0]
     automatable: true
@@ -324,7 +321,7 @@ cases:
     layer: functional
     priority: P0
     module: 状态同步
-    title: 连续两次点击我已付款只同步到官网实际状态一次
+    title: 用户可以多次点击我已付款同步官网状态
     journey: J-SYNC-PAID
     trace:
       requirement: US-06
@@ -336,7 +333,7 @@ cases:
       - action: 连续快速点击两次【我已付款】
     oracles:
       - type: ui
-        expect: 最终状态为「预约成功」；页面不出现重复成功/失败提示堆叠
+        expect: 多次点击后仍完成同步，最终显示官网实际状态（本前置下为「预约成功」）
     covered_by_api: []
     tags: [idempotency, sync, p0]
     automatable: true
@@ -501,51 +498,6 @@ cases:
     covered_by_api: []
     tags: [list, filter, p1]
     automatable: true
-
-  - id: FUN-LB-020
-    layer: functional
-    priority: P2
-    module: 订单列表
-    title: 无订单时列表为空态而不是报错
-    journey: J-ORDER-LIST
-    trace:
-      requirement: US-08
-    preconditions:
-      - 新申请人名下无任何法国签证订单
-    steps:
-      - action: 打开订单列表
-    oracles:
-      - type: ui
-        expect: 展示空列表或空态文案，不是错误页；待付款统计为 0
-    covered_by_api: []
-    tags: [list, empty, p2]
-    automatable: true
-
-  - id: FUN-LB-030
-    layer: functional
-    priority: P0
-    module: 订单列表
-    title: 申请人不能看到或支付他人的待付款订单
-    journey: J-ORDER-LIST
-    trace:
-      requirement: US-08
-      rule: R-AUTHZ-ORDER
-    preconditions:
-      - 申请人甲有待付款订单
-      - 申请人乙为另一账号
-    steps:
-      - action: 以乙打开订单列表
-      - action: 以乙尝试打开甲的订单详情或付款弹窗（若有直链）
-    oracles:
-      - type: ui
-        expect: 乙的列表不含甲的订单，待付款统计不含该单；直链访问甲的订单为无权限或找不到，不展示甲的付款二维码
-    covered_by_api: []
-    tags: [authz, list, p0]
-    automatable: true
-    data:
-      actors:
-        actor: { id: U1, role: applicant }
-        attacker: { id: U2, role: applicant }
 
   - id: FUN-YY-001
     layer: functional

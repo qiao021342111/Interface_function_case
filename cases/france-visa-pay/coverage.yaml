@@ -2,10 +2,7 @@ module: 法国签证付费
 object: 法国签证预约付费闭环
 layer: mixed
 catalogs_required:
-  - authz
   - list
-  - money
-  - file
   - idempotency
   - concurrency
   - time
@@ -96,14 +93,6 @@ cells:
     dim: "订单列表 × 筛选待付款"
     decision: test
     case_id: FUN-LB-010
-  - id: C-LIST-EMPTY
-    dim: "订单列表 × 无订单空态"
-    decision: test
-    case_id: FUN-LB-020
-  - id: C-AUTHZ-CROSS
-    dim: "申请人 U2 不可见 U1 待付款订单与付款码"
-    decision: test
-    case_id: FUN-LB-030
   - id: C-OPS-SYNC
     dim: "运营后台法国订单 × 同步状态"
     decision: test
@@ -128,34 +117,12 @@ cells:
     dim: "US-02 系统自动预约执行"
     decision: skip
     reason: PRD 写明为已有功能，无需改动
-  - id: C-SKIP-FILE
-    dim: "file catalog 上传下载"
-    decision: skip
-    reason: 本需求无文件上传下载
-  - id: C-SKIP-MONEY-PREC
-    dim: "money catalog 金额精度/币种"
-    decision: skip
-    reason: 收款发生在官网扫码，系统不记账金额；支付窗口由 time catalog 覆盖
-  - id: C-DEFER-OPENAPI
-    dim: "接口契约 × 鉴权 401/字段 400"
-    decision: defer
-    reason: 本期只有 PRD，无 OpenAPI/Apifox；接口层待契约补齐后再写
   - id: C-DEFER-RESCHEDULE-FEE
     dim: "改约费用"
     decision: defer
-    reason: PRD 写「根据官网政策可能需要」，无金额规则不可测
-  - id: C-DEFER-TZ
-    dim: "时区/DST"
-    decision: defer
-    reason: 需求未定义时区，倒计时按爬虫时间减10分钟测
+    reason: 文档写「根据官网政策可能需要」，无金额与是否收取规则，待确认
   - id: C-SKIP-POLL
     dim: "系统主动轮询官网支付完成"
     decision: skip
-    reason: PRD 明确系统不主动轮询；由 ASY-DJ-001 断言无轮询副作用
-waivers:
-  - catalog: money
-    reason: 系统不记录实付金额，只透传官网二维码与支付窗口
-    approved_by: pending-human
-  - catalog: file
-    reason: 本需求无文件能力
-    approved_by: pending-human
+    reason: 文档写系统不主动轮询；由 ASY-DJ-001 按原文断言
+waivers: []

@@ -34,6 +34,17 @@ def test_gold_ids_from_eval() -> None:
     assert "API-ORDER-CREATE-001" in journey["covered_by_api"]
 
 
+def test_invented_functional_oracle_fails() -> None:
+    errors = tcase.validate_suite(
+        ROOT / "testops/examples/bad/invented-oracle.yaml",
+        tcase.load_schema(tcase.SCHEMA_CASE),
+        tcase.load_schema(tcase.SCHEMA_COV),
+        tcase.load_yaml(tcase.FORBIDDEN),
+    )
+    blob = "\n".join(errors)
+    assert "臆造" in blob
+
+
 def test_forbidden_oracle_fails() -> None:
     errors = tcase.validate_suite(
         ROOT / "testops/examples/bad/expected-success.yaml",

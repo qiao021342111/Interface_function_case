@@ -12,7 +12,7 @@ description: >-
 
 作者刚写完时**必须**被调用。
 
-完整清单：`test-case-authoring/references/checklists/review.md`（或工作区 `testops/checklists/review.md`）。禁止词：同目录 `forbidden.md`。
+完整清单：`test-case-authoring/references/checklists/review.md`（或工作区 `testops/checklists/review.md`）。禁止词：同目录 `forbidden.md`。来源锁：同目录 `source-lock.md`。**臆造优先于缺 Catalog**：文档没有的场景被写进 suite，直接 `rejected`，不要因为 Catalog 缺格去要求作者补造。
 
 ## 人确认是唯一的「通过」
 
@@ -34,10 +34,11 @@ Agent **不得**把 `review.status` 写成 `approved`，**不得**写 `confirmed
 
 1. 读覆盖矩阵和不测清单，不先看条数。
 2. 核对每条 `decision: test` 的 `case_id` 在 suite 里存在，suite 每条都在矩阵里。
-3. 对每个对象，按触发条件检查 V1 Catalog 是否都有格子（测或 skip+原因）。
-4. 逐条跑失败条件（任一命中则整单 `rejected`）。
-5. 输出建议：推荐通过 / 打回列表（引用 `id` 和原因）/ 仍可接受的空洞。
-6. **停下来等人。** 回复指向 `cases/<module>/` 下的 **Excel**，不要只丢 YAML。明确问：这版用例是否确认通过？确认后如果还要禅道 CSV / pytest，再说即可。回复里不要列出文档未涉及的 skip/defer。
+3. Catalog 只检查**文档已出现的对象**。文档没有租户/金额，不得因缺越权格打回。
+4. 逐条核对：该条预期能否在需求/契约原句中找到。找不到 = 臆造 = `rejected`。
+5. 文档冲突未被标成待确认却写进了其中一种理解 = `rejected`。
+6. 输出建议：推荐通过 / 打回列表（引用 `id` 和原因）。有待确认问题则不得 `recommended`。
+7. **停下来等人。** 回复指向 Excel。明确问未确认问题。不要列出文档未涉及的 skip/defer。
 
 ## 自动失败
 
@@ -48,13 +49,15 @@ Agent **不得**把 `review.status` 写成 `approved`，**不得**写 `confirmed
 5. `layer: api` 无 `trace.openapi`；`layer: functional` 无 `journey`
 6. 混层：接口用例出现点击/打开浏览器；功能用例逐字段校验 schema/类型
 7. 无行为差异的笛卡尔积
-8. 涉及钱、库存、券、权限、租户，却没有负向或越权格子
-9. 有状态机却没有非法迁移
+8. 文档已写钱/库存/券/租户，却没有对应负向格（文档没写的，不要因缺格失败）
+9. 文档已写状态机规则，却没有覆盖文档里的非法/不允许迁移
 10. 依赖「环境里碰巧有一条数据」且没有 factory
 11. `automatable: true` 但步骤不可重复
 12. 覆盖矩阵与 suite 对不齐
 13. 缺 Excel 兼容字段：`module` / `preconditions` / `steps` / `oracles` / `priority`
 14. 强监管对象没有可审计追溯（id + requirement + oracles 三者缺一）
+15. **臆造**：功能预期含英文状态码（`status=booked_success` 等）、文档没有的按钮/文案/角色、或 Catalog 补出来的越权/空态
+16. 文档冲突未向人确认就选定一种写法
 
 ## 建议通过时（等人确认前）
 

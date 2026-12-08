@@ -1,0 +1,23 @@
+suite: bad-invented-oracle
+module: 签证
+review:
+  status: draft
+cases:
+  - id: FUN-JG-999
+    layer: functional
+    priority: P0
+    module: 预约结果处理
+    title: 臆造英文状态
+    journey: J-BOOK-RESULT
+    trace:
+      requirement: US-03
+    preconditions:
+      - 订单处于预约中
+    steps:
+      - action: 打开订单详情
+    oracles:
+      - type: ui
+        expect: 订单 status=booked_success
+    covered_by_api: []
+    tags: [bad]
+    automatable: true

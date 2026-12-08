@@ -22,6 +22,12 @@ FORBIDDEN = ROOT / "testops/checklists/forbidden.yaml"
 
 API_CLICK_RE = re.compile(r"打开浏览器|点击|css selector|data-testid", re.I)
 FUN_SCHEMA_RE = re.compile(r"schema|字段类型|必填校验|content-type", re.I)
+FUN_INVENTED_RE = re.compile(
+    r"status\s*=\s*[a-z][a-z0-9_]+"
+    r"|booked_success|pending_pay|book_failed"
+    r"|\[(ui|consistency|invariant|no_side_effect)\]",
+    re.I,
+)
 ID_RE = re.compile(r"^(API|FUN|ASY)-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-[0-9]{3}$")
 
 ZENTAO_PRIORITY = {"P0": "1", "P1": "2", "P2": "3", "P3": "4"}
@@ -164,6 +170,12 @@ def validate_suite(path: Path, case_schema: dict, cov_schema: dict, forbidden: d
             blob = " ".join(flatten_oracle(o) for o in case.get("oracles") or [])
             if FUN_SCHEMA_RE.search(blob) and "consistency" not in blob:
                 errors.append(f"{prefix}: 功能用例用 schema/字段类型当预期")
+            covered = case.get("covered_by_api") or []
+            has_openapi = bool((case.get("trace") or {}).get("openapi"))
+            if not covered and not has_openapi and FUN_INVENTED_RE.search(blob):
+                errors.append(
+                    f"{prefix}: 无契约的功能预期含英文状态码或类型标签，属臆造"
+                )
 
     cov_path = coverage_for(path)
     if cov_path is None:

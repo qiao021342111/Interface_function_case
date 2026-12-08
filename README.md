@@ -45,7 +45,7 @@ GitHub CI 只校验 YAML 和本仓库单测，不导出、不打真实接口。�
 
 1. 把 `.cursor/skills/`、`testops/`、`scripts/` 放进业务仓或测试仓（或直接在本仓库练习）。
 2. 说：「按内部 Skill 给 `POST /v1/orders` 写接口用例和结算旅程功能用例」。
-3. Agent 写 `cases/<module>/`（YAML + **功能 Excel**），再给出评审建议，然后**停下来等你确认**。文档没写的能力不会出现在给你的不测清单里。
+3. Agent **只按你给的文档**写 `cases/<module>/`（YAML + **功能 Excel**）。文档打架或写不全，先问你，确认前不落用例。Catalog 不能当需求用。
 4. 确认后若要脚本 / 禅道 CSV，再说导出；默认进 `.export/`。功能 Excel 不用等这步。
 
 金样在 [`cases/orders/`](cases/orders/)，契约在 [`testops/fixtures/orders.openapi.yaml`](testops/fixtures/orders.openapi.yaml)。
