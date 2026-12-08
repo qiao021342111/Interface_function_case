@@ -1,0 +1,628 @@
+suite: france-visa-pay
+module: 法国签证付费
+review:
+  status: recommended
+  reviewer: test-case-review
+  recommendation: approve
+  checklist: testops/checklists/review.md
+  notes: >-
+    无 OpenAPI，接口契约已 defer。US-07 验收写原单变「预约成功」，与流程图/4.5「已改约」冲突，本套按已改约测。
+    复制订单错误信息、改约费用、时区待产品补规则。请人确认后再导出。
+cases:
+  - id: FUN-BOOK-RESULT-001
+    layer: functional
+    priority: P0
+    module: 法国签证付费
+    title: 官网已预约且支付已保留时订单变为预约成功
+    journey: J-BOOK-RESULT
+    trace:
+      requirement: US-03
+      rule: R-BOOK-PAID-RESERVED
+    preconditions:
+      - 申请人 U1 已登录法国签证流程，订单 ORD-1 处于预约中
+      - 工厂将官网桩设为：预约时间=已预约，支付=已保留
+    steps:
+      - action: 等待系统完成官网状态检查并打开订单详情
+    oracles:
+      - type: ui
+        expect: 订单状态文案为「预约成功」，不出现付款二维码，不出现【我已付款】
+      - type: consistency
+        expect: 5 秒内订单 status=booked_success，applicant 状态同步为预约成功
+    covered_by_api: []
+    tags: [book, state, p0]
+    automatable: true
+    waivers:
+      - catalog: authz
+        reason: 本条只验状态映射，越权见 FUN-ORDER-AUTH-010
+    data:
+      factory: fr_visa.official_status
+      vars: { order_id: ORD-1, official_slot: booked, official_pay: reserved }
+
+  - id: FUN-BOOK-RESULT-010
+    layer: functional
+    priority: P0
+    module: 法国签证付费
+    title: 官网时间已保留且待支付时进入待付款并展示付款码
+    journey: J-BOOK-RESULT
+    trace:
+      requirement: US-03
+      rule: R-BOOK-PENDING-PAY
+    preconditions:
+      - 申请人 U1 订单 ORD-2 处于预约中
+      - 官网桩：预约时间=已保留，支付=待支付，返回付款二维码 QR-2 与剩余支付时间 72h
+    steps:
+      - action: 打开订单详情查看预约结果
+    oracles:
+      - type: ui
+        expect: 状态为「待付款」，进入付款界面，可见官网二维码、文案「请使用支付APP扫码」、二维码有效期、倒计时、【我已付款】常驻
+      - type: consistency
+        expect: 订单与申请人状态均为待付款；倒计时起点为官网剩余时间减 10 分钟
+    covered_by_api: []
+    tags: [book, pay, p0]
+    automatable: true
+    data:
+      factory: fr_visa.official_status
+      vars: { order_id: ORD-2, official_slot: held, official_pay: unpaid }
+
+  - id: FUN-BOOK-RESULT-020
+    layer: functional
+    priority: P0
+    module: 法国签证付费
+    title: 官网时间不可用时预约失败并返回最新可选时间
+    journey: J-BOOK-RESULT
+    trace:
+      requirement: US-03
+      rule: R-BOOK-SLOT-UNAVAILABLE
+    preconditions:
+      - 申请人 U1 选择时段 SLOT-X 发起预约
+      - 官网桩：该时段不可用，返回可选列表 SLOT-A、SLOT-B
+    steps:
+      - action: 查看预约结果
+    oracles:
+      - type: ui
+        expect: 状态为「预约失败」，页面列出官网最新可选时间 SLOT-A、SLOT-B，可重新选择或放弃
+      - type: consistency
+        expect: 订单 status=book_failed，无付款码记录
+    covered_by_api: []
+    tags: [book, negative, p0]
+    automatable: true
+
+  - id: FUN-PAY-QR-001
+    layer: functional
+    priority: P0
+    module: 法国签证付费
+    title: 待付款页展示可扫二维码、有效期、倒计时和我已付款
+    journey: J-PAY-QR
+    trace:
+      requirement: US-04
+    preconditions:
+      - 工厂创建 U1 的待付款订单 ORD-PAY，官网付款码 QR-PAY 有效
+    steps:
+      - action: 打开该订单付款界面
+    oracles:
+      - type: ui
+        expect: 二维码区域可被扫描识别为官网付款码；展示有效期；倒计时格式为「支付倒计时：X天X小时X分」；【我已付款】可见可点
+    covered_by_api: []
+    tags: [pay, qr, p0]
+    automatable: true
+    data:
+      factory: fr_visa.order_pending_pay
+      vars: { order_id: ORD-PAY }
+
+  - id: FUN-PAY-QR-010
+    layer: functional
+    priority: P1
+    module: 法国签证付费
+    title: 二维码过期后不可扫并提示重新预约
+    journey: J-PAY-QR
+    trace:
+      requirement: US-04
+      rule: R-QR-EXPIRED
+    preconditions:
+      - 待付款订单 ORD-EXP，工厂将官网二维码有效期设为当前时钟已过
+    steps:
+      - action: 打开付款界面
+    oracles:
+      - type: ui
+        expect: 二维码不可扫描或展示失效态；提示「二维码已过期，请重新预约」
+      - type: invariant
+        expect: 用户无法凭该码完成系统内「已付款」闭环（仍须走重新预约）
+    covered_by_api: []
+    tags: [pay, time, p1]
+    automatable: true
+    data:
+      factory: fr_visa.order_pending_pay
+      vars: { qr_expired: true }
+
+  - id: FUN-PAY-COUNTDOWN-001
+    layer: functional
+    priority: P0
+    module: 法国签证付费
+    title: 待付款倒计时等于官网剩余时间减10分钟且不可延长
+    journey: J-PAY-COUNTDOWN
+    trace:
+      requirement: US-05
+      rule: R-COUNTDOWN-MINUS-10
+    preconditions:
+      - 官网桩返回剩余支付时间 72 小时整
+      - 订单刚进入待付款
+    steps:
+      - action: 记录页面倒计时初始值
+      - action: 尝试任何延长或暂停倒计时的操作（若无入口则确认无入口）
+    oracles:
+      - type: ui
+        expect: 初始剩余时间为 71 小时 50 分钟（72h 减 10 分钟）
+      - type: invariant
+        expect: 无暂停/延长控件；刷新后剩余时间只随时钟减少，不回跳增加
+    covered_by_api: []
+    tags: [time, countdown, p0]
+    automatable: true
+
+  - id: FUN-PAY-COUNTDOWN-010
+    layer: functional
+    priority: P0
+    module: 法国签证付费
+    title: 倒计时结束未付款则预约失败且二维码失效
+    journey: J-PAY-COUNTDOWN
+    trace:
+      requirement: US-05
+      rule: R-PAY-TIMEOUT
+    preconditions:
+      - 待付款订单 ORD-TO，工厂将倒计时结束时刻设为当前时钟+1秒
+      - 用户未点击我已付款
+    steps:
+      - action: 将时钟拨到结束时刻之后打开订单详情
+    oracles:
+      - type: ui
+        expect: 状态为「预约失败」，失败原因文案为「支付超时，预约已取消」；二维码不可扫描
+      - type: consistency
+        expect: status=book_failed，失败原因码为支付超时
+    covered_by_api: []
+    tags: [time, state, p0]
+    automatable: true
+    data:
+      factory: fr_visa.order_pending_pay
+      vars: { countdown_end_offset_seconds: 1 }
+
+  - id: FUN-PAY-COUNTDOWN-020
+    layer: functional
+    priority: P1
+    module: 法国签证付费
+    title: 进入待付款时收到有可付款订单通知
+    journey: J-PAY-COUNTDOWN
+    trace:
+      requirement: US-05
+    preconditions:
+      - U1 开启站内通知
+      - 预约结果将被官网桩打成待付款
+    steps:
+      - action: 让订单进入待付款
+    oracles:
+      - type: ui
+        expect: U1 收到「有可付款订单」通知，点击可进入该待付款订单
+    covered_by_api: []
+    tags: [notify, p1]
+    automatable: false
+    data:
+      factory: fr_visa.official_status
+
+  - id: FUN-SYNC-PAID-001
+    layer: functional
+    priority: P0
+    module: 法国签证付费
+    title: 我已付款后官网已预约且支付已保留则变为预约成功
+    journey: J-SYNC-PAID
+    trace:
+      requirement: US-06
+      rule: R-SYNC-PAID-RESERVED
+    preconditions:
+      - U1 待付款订单 ORD-S1
+      - 点击前把官网桩改为：预约时间=已预约，支付=已保留
+    steps:
+      - action: 点击【我已付款】
+    oracles:
+      - type: ui
+        expect: 先出现「正在同步官网状态...」，随后状态文案为「预约成功」，付款码区域关闭
+      - type: consistency
+        expect: status=booked_success
+    covered_by_api: []
+    tags: [sync, state, p0]
+    automatable: true
+
+  - id: FUN-SYNC-PAID-010
+    layer: functional
+    priority: P0
+    module: 法国签证付费
+    title: 我已付款后官网仍未支付则保持待付款并刷新二维码与剩余时间
+    journey: J-SYNC-PAID
+    trace:
+      requirement: US-06
+      rule: R-SYNC-STILL-UNPAID
+    preconditions:
+      - 待付款订单 ORD-S2，原二维码 QR-OLD
+      - 官网桩：预约时间=已保留，支付=未支付，新码 QR-NEW，新剩余时间 50h
+    steps:
+      - action: 点击【我已付款】
+    oracles:
+      - type: ui
+        expect: 状态仍为「待付款」，展示 QR-NEW（不是 QR-OLD），倒计时按新剩余时间减 10 分钟
+    covered_by_api: []
+    tags: [sync, pay, p0]
+    automatable: true
+
+  - id: FUN-SYNC-PAID-020
+    layer: functional
+    priority: P1
+    module: 法国签证付费
+    title: 我已付款后官网回到可预约则系统变为待预约
+    journey: J-SYNC-PAID
+    trace:
+      requirement: US-06
+      rule: R-SYNC-REOPENABLE
+    preconditions:
+      - 待付款订单 ORD-S3
+      - 官网桩：可预约状态
+    steps:
+      - action: 点击【我已付款】
+    oracles:
+      - type: ui
+        expect: 状态为「待预约」，可重新选择时间；原付款码不再展示
+    covered_by_api: []
+    tags: [sync, state, p1]
+    automatable: true
+
+  - id: FUN-SYNC-PAID-030
+    layer: functional
+    priority: P1
+    module: 法国签证付费
+    title: 我已付款后官网不可预约则预约失败并提示到官网确认
+    journey: J-SYNC-PAID
+    trace:
+      requirement: US-06
+      rule: R-SYNC-UNAVAILABLE
+    preconditions:
+      - 待付款订单 ORD-S4
+      - 官网桩：不可预约（时间不可用或无预约次数）
+    steps:
+      - action: 点击【我已付款】
+    oracles:
+      - type: ui
+        expect: 状态为「预约失败」，失败原因包含「当前订单为不可预约状态，请到官网确认」
+    covered_by_api: []
+    tags: [sync, negative, p1]
+    automatable: true
+
+  - id: FUN-SYNC-PAID-040
+    layer: functional
+    priority: P0
+    module: 法国签证付费
+    title: 连续两次点击我已付款只同步一次终态不双写
+    journey: J-SYNC-PAID
+    trace:
+      requirement: US-06
+      rule: R-SYNC-IDEMPOTENT
+    preconditions:
+      - 待付款订单 ORD-S5
+      - 官网桩稳定为已预约+支付已保留
+    steps:
+      - action: 连续快速点击两次【我已付款】
+    oracles:
+      - type: ui
+        expect: 最终状态为「预约成功」，无重复成功提示堆叠、无两条成功流水
+      - type: invariant
+        expect: 状态变更记录只有一次待付款→预约成功
+    covered_by_api: []
+    tags: [idempotency, sync, p0]
+    automatable: true
+
+  - id: FUN-SYNC-PAID-050
+    layer: functional
+    priority: P0
+    module: 法国签证付费
+    title: 预约成功订单不展示我已付款按钮
+    journey: J-SYNC-PAID
+    trace:
+      requirement: US-06
+      rule: R-STATE-ILLEGAL-PAY
+    preconditions:
+      - 订单 ORD-OK 状态为预约成功
+    steps:
+      - action: 打开订单详情
+    oracles:
+      - type: ui
+        expect: 无【我已付款】按钮，无付款二维码
+      - type: invariant
+        expect: 状态保持预约成功
+    covered_by_api: []
+    tags: [state, illegal, p0]
+    automatable: true
+
+  - id: FUN-CHG-OK-001
+    layer: functional
+    priority: P0
+    module: 法国签证付费
+    title: 预约成功且官网有改约按钮时改约成功原单已改约新单待付款且倒计时2小时
+    journey: J-RESCHEDULE
+    trace:
+      requirement: US-07
+      rule: R-RESCHEDULE-HAS-BUTTON
+    preconditions:
+      - U1 订单 ORD-OLD 预约成功，距预约时间大于 48 小时，改约次数=0
+      - 官网桩：存在改约按钮；改约后新单待支付，官网剩余支付时间 2 小时
+    steps:
+      - action: 点击改约，选择新时段 SLOT-NEW 提交
+    oracles:
+      - type: ui
+        expect: 提交后短暂显示「预约中」；原订单状态为「已改约」；新订单为「待付款」，倒计时初始约为 1 小时 50 分钟（2 小时减 10 分钟）
+      - type: consistency
+        expect: ORD-OLD status=rescheduled；新订单 status=pending_pay，countdown_seconds=7000±60
+    covered_by_api: []
+    tags: [reschedule, time, state, p0]
+    automatable: true
+
+  - id: FUN-CHG-NOBTN-010
+    layer: functional
+    priority: P0
+    module: 法国签证付费
+    title: 官网无改约按钮时改约返回预约失败
+    journey: J-RESCHEDULE
+    trace:
+      requirement: US-07
+      rule: R-RESCHEDULE-NO-BUTTON
+    preconditions:
+      - 预约成功订单 ORD-NB，改约次数=0，距预约大于 48 小时
+      - 官网桩：无改约按钮
+    steps:
+      - action: 点击改约并选择新时间提交
+    oracles:
+      - type: ui
+        expect: 结果状态为「预约失败」
+      - type: invariant
+        expect: 未创建成功的新待付款订单；原单不保持可付款
+    covered_by_api: []
+    tags: [reschedule, negative, p0]
+    automatable: true
+
+  - id: FUN-CHG-STATE-020
+    layer: functional
+    priority: P0
+    module: 法国签证付费
+    title: 待付款订单不显示改约入口
+    journey: J-RESCHEDULE
+    trace:
+      requirement: US-07
+      rule: R-RESCHEDULE-ONLY-SUCCESS
+    preconditions:
+      - 订单 ORD-PP 为待付款
+    steps:
+      - action: 打开订单详情与订单列表该行
+    oracles:
+      - type: ui
+        expect: 两处均无「改约」按钮
+    covered_by_api: []
+    tags: [reschedule, state, p0]
+    automatable: true
+
+  - id: FUN-CHG-ONCE-030
+    layer: functional
+    priority: P1
+    module: 法国签证付费
+    title: 每个订单最多改约1次
+    journey: J-RESCHEDULE
+    trace:
+      requirement: US-07
+      rule: R-RESCHEDULE-ONCE
+    preconditions:
+      - 新订单 ORD-NEW 已由一次改约产生且当前为预约成功，改约次数已用尽
+    steps:
+      - action: 打开 ORD-NEW 详情
+    oracles:
+      - type: ui
+        expect: 无改约按钮，或点击后提示已达改约次数上限且状态不变
+    covered_by_api: []
+    tags: [reschedule, p1]
+    automatable: true
+
+  - id: FUN-CHG-48H-040
+    layer: functional
+    priority: P1
+    module: 法国签证付费
+    title: 距预约不足48小时不可改约
+    journey: J-RESCHEDULE
+    trace:
+      requirement: US-07
+      rule: R-RESCHEDULE-48H
+    preconditions:
+      - 预约成功订单，预约时刻=当前+47小时
+    steps:
+      - action: 打开订单详情尝试改约
+    oracles:
+      - type: ui
+        expect: 无改约按钮或明确提示须提前 48 小时；订单仍为预约成功
+    covered_by_api: []
+    tags: [reschedule, time, p1]
+    automatable: true
+
+  - id: FUN-ORDER-LIST-001
+    layer: functional
+    priority: P0
+    module: 法国签证付费
+    title: 订单列表突出待付款并可用支付按钮弹出二维码
+    journey: J-ORDER-LIST
+    trace:
+      requirement: US-08
+    preconditions:
+      - U1 同时有预约成功单与待付款单 ORD-L1；待付款剩余时间与详情一致
+    steps:
+      - action: 打开订单列表
+      - action: 在待付款行点击支付
+    oracles:
+      - type: ui
+        expect: 列表按订单展示；待付款行有特殊标记、显示「剩余支付时间：X天X小时X分」、右侧有支付按钮；点击后弹窗含官网二维码与倒计时，与详情页一致
+      - type: ui
+        expect: 待付款数量统计等于待付款订单数，点击统计可筛出这些订单
+    covered_by_api: []
+    tags: [list, pay, p0]
+    automatable: true
+
+  - id: FUN-ORDER-FILTER-001
+    layer: functional
+    priority: P1
+    module: 法国签证付费
+    title: 状态筛选待付款只列出待付款订单
+    journey: J-ORDER-LIST
+    trace:
+      requirement: US-08
+    preconditions:
+      - U1 有待付款、预约成功、预约失败各至少 1 单
+    steps:
+      - action: 在状态筛选项选择待付款
+    oracles:
+      - type: ui
+        expect: 列表只出现待付款订单，不含预约成功与预约失败
+    covered_by_api: []
+    tags: [list, filter, p1]
+    automatable: true
+
+  - id: FUN-ORDER-EMPTY-001
+    layer: functional
+    priority: P2
+    module: 法国签证付费
+    title: 无订单时列表为空态而不是报错
+    journey: J-ORDER-LIST
+    trace:
+      requirement: US-08
+    preconditions:
+      - 新申请人 U-EMPTY 名下无任何法国签证订单
+    steps:
+      - action: 打开订单列表
+    oracles:
+      - type: ui
+        expect: 展示空列表或空态文案，不是错误页；待付款统计为 0
+    covered_by_api: []
+    tags: [list, empty, p2]
+    automatable: true
+
+  - id: FUN-ORDER-AUTH-010
+    layer: functional
+    priority: P0
+    module: 法国签证付费
+    title: 申请人不能看到或支付他人的待付款订单
+    journey: J-ORDER-LIST
+    trace:
+      requirement: US-08
+      rule: R-AUTHZ-ORDER
+    preconditions:
+      - U1 有待付款订单 ORD-U1
+      - U2 为另一申请人账号
+    steps:
+      - action: 以 U2 打开订单列表
+      - action: 以 U2 尝试打开 ORD-U1 详情或付款弹窗（若有直链）
+    oracles:
+      - type: ui
+        expect: U2 列表不含 ORD-U1，待付款统计不含该单
+      - type: ui
+        expect: 直链访问 ORD-U1 为无权限或找不到，不展示 U1 的付款二维码
+    covered_by_api: []
+    tags: [authz, list, p0]
+    automatable: true
+    data:
+      actors:
+        actor: { id: U1, role: applicant }
+        attacker: { id: U2, role: applicant }
+
+  - id: FUN-OPS-SYNC-001
+    layer: functional
+    priority: P1
+    module: 法国签证付费
+    title: 运营在法国订单列表点击同步状态后展示官网实际状态
+    journey: J-OPS-SYNC
+    trace:
+      requirement: REQ-OPS-04.6
+    preconditions:
+      - 运营账号 OPS-1 可访问法国订单列表
+      - 订单 ORD-OPS 系统内为待付款，官网桩已变为已预约+支付已保留
+    steps:
+      - action: 在该行点击【同步状态】
+    oracles:
+      - type: ui
+        expect: 列表/详情状态更新为「预约成功」，与官网桩一致
+    covered_by_api: []
+    tags: [ops, sync, p1]
+    automatable: true
+    data:
+      actors:
+        actor: { id: OPS-1, role: ops }
+
+  - id: FUN-OPS-TICKET-001
+    layer: functional
+    priority: P1
+    module: 法国签证付费
+    title: 工单同步状态且复制订单不展示原单错误信息
+    journey: J-OPS-SYNC
+    trace:
+      requirement: REQ-OPS-04.6
+      rule: R-COPY-ERROR-ISOLATION
+    preconditions:
+      - 原订单 ORD-SRC 有错误信息 ERR-OLD
+      - 工单对应复制订单 ORD-COPY，本身无该错误
+      - 运营打开 ORD-COPY 工单
+    steps:
+      - action: 查看工单申请人错误信息
+      - action: 点击工单【同步状态】
+    oracles:
+      - type: ui
+        expect: 错误信息区域不出现 ERR-OLD
+      - type: ui
+        expect: 【同步状态】可点，同步结果只反映 ORD-COPY 的官网状态
+    covered_by_api: []
+    tags: [ops, ticket, p1]
+    automatable: true
+
+  - id: FUN-BOOK-CONCUR-001
+    layer: functional
+    priority: P1
+    module: 法国签证付费
+    title: 同一用户可同时存在多个预约互不影响
+    journey: J-BOOK-RESULT
+    trace:
+      requirement: REQ-4.1
+      rule: R-CONCURRENT-BOOKINGS
+    preconditions:
+      - U1 已有待付款订单 ORD-A
+      - 官网桩允许再约另一时段
+    steps:
+      - action: 再发起一笔预约 ORD-B 并进入待付款
+    oracles:
+      - type: ui
+        expect: 列表同时出现 ORD-A 与 ORD-B，各自倒计时独立
+      - type: invariant
+        expect: 操作 ORD-B 付款页不影响 ORD-A 的二维码与状态
+    covered_by_api: []
+    tags: [concurrency, p1]
+    automatable: true
+
+  - id: ASY-PAY-TIMEOUT-001
+    layer: async
+    priority: P0
+    module: 法国签证付费
+    title: 到期任务将超时未付订单置为预约失败且系统不轮询支付完成
+    object: pay-countdown-job
+    trace:
+      requirement: US-05
+      rule: R-PAY-TIMEOUT-JOB
+    preconditions:
+      - 待付款订单 ORD-JOB，倒计时结束时刻=T
+      - 用户未点我已付款；官网支付是否完成未知
+    steps:
+      - action: 将时钟拨到 T 之后，等待支付窗口到期任务执行
+    oracles:
+      - type: consistency
+        expect: 任务执行后 30 秒内订单 status=book_failed，失败原因为支付超时，二维码失效
+      - type: no_side_effect
+        expect: 倒计时期间系统访问官网的次数不因「探测是否已付款」而周期性增加（PRD：不主动轮询支付完成）
+    tags: [async, time, p0]
+    automatable: true
+    data:
+      factory: fr_visa.order_pending_pay
+      vars: { order_id: ORD-JOB }

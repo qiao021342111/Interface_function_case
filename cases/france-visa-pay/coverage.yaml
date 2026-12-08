@@ -1,0 +1,161 @@
+module: 法国签证付费
+object: 法国签证预约付费闭环
+layer: mixed
+catalogs_required:
+  - authz
+  - list
+  - money
+  - file
+  - idempotency
+  - concurrency
+  - time
+  - state
+  - async
+cells:
+  - id: C-BOOK-PAID
+    dim: "旅程预约结果 × 申请人 × 官网已预约+支付已保留"
+    decision: test
+    case_id: FUN-BOOK-RESULT-001
+  - id: C-BOOK-PENDING
+    dim: "旅程预约结果 × 申请人 × 官网已保留+待支付"
+    decision: test
+    case_id: FUN-BOOK-RESULT-010
+  - id: C-BOOK-UNAVAILABLE
+    dim: "旅程预约结果 × 申请人 × 时间不可用"
+    decision: test
+    case_id: FUN-BOOK-RESULT-020
+  - id: C-PAY-QR
+    dim: "旅程扫码付款 × 申请人 × 主成功展示"
+    decision: test
+    case_id: FUN-PAY-QR-001
+  - id: C-PAY-EXPIRED
+    dim: "旅程扫码付款 × 二维码过期"
+    decision: test
+    case_id: FUN-PAY-QR-010
+  - id: C-COUNTDOWN-MINUS10
+    dim: "倒计时 × 爬虫剩余时间减10分钟 × 不可暂停"
+    decision: test
+    case_id: FUN-PAY-COUNTDOWN-001
+  - id: C-COUNTDOWN-END
+    dim: "倒计时刚好到期 × 未付款"
+    decision: test
+    case_id: FUN-PAY-COUNTDOWN-010
+  - id: C-NOTIFY
+    dim: "进入待付款 × 有可付款订单通知"
+    decision: test
+    case_id: FUN-PAY-COUNTDOWN-020
+  - id: C-SYNC-SUCCESS
+    dim: "我已付款 × 已预约+支付已保留"
+    decision: test
+    case_id: FUN-SYNC-PAID-001
+  - id: C-SYNC-STILL-UNPAID
+    dim: "我已付款 × 已保留+未支付"
+    decision: test
+    case_id: FUN-SYNC-PAID-010
+  - id: C-SYNC-REOPEN
+    dim: "我已付款 × 官网可预约"
+    decision: test
+    case_id: FUN-SYNC-PAID-020
+  - id: C-SYNC-FAIL
+    dim: "我已付款 × 不可预约"
+    decision: test
+    case_id: FUN-SYNC-PAID-030
+  - id: C-SYNC-IDEMP
+    dim: "我已付款 × 重复点击"
+    decision: test
+    case_id: FUN-SYNC-PAID-040
+  - id: C-SYNC-ILLEGAL
+    dim: "非法迁移 × 预约成功点我已付款"
+    decision: test
+    case_id: FUN-SYNC-PAID-050
+  - id: C-RESCHEDULE-OK
+    dim: "改约 × 预约成功 × 官网有改约按钮 × 倒计时2小时"
+    decision: test
+    case_id: FUN-CHG-OK-001
+  - id: C-RESCHEDULE-NOBTN
+    dim: "改约 × 官网无改约按钮"
+    decision: test
+    case_id: FUN-CHG-NOBTN-010
+  - id: C-RESCHEDULE-STATE
+    dim: "改约 × 待付款订单不显示改约"
+    decision: test
+    case_id: FUN-CHG-STATE-020
+  - id: C-RESCHEDULE-ONCE
+    dim: "改约 × 已改过1次再改"
+    decision: test
+    case_id: FUN-CHG-ONCE-030
+  - id: C-RESCHEDULE-48H
+    dim: "改约 × 距预约不足48小时"
+    decision: test
+    case_id: FUN-CHG-48H-040
+  - id: C-LIST-PENDING
+    dim: "订单列表 × 待付款突出+支付弹窗+倒计时"
+    decision: test
+    case_id: FUN-ORDER-LIST-001
+  - id: C-LIST-FILTER
+    dim: "订单列表 × 筛选待付款"
+    decision: test
+    case_id: FUN-ORDER-FILTER-001
+  - id: C-LIST-EMPTY
+    dim: "订单列表 × 无订单空态"
+    decision: test
+    case_id: FUN-ORDER-EMPTY-001
+  - id: C-AUTHZ-CROSS
+    dim: "申请人 U2 不可见 U1 待付款订单与付款码"
+    decision: test
+    case_id: FUN-ORDER-AUTH-010
+  - id: C-OPS-SYNC
+    dim: "运营后台法国订单 × 同步状态"
+    decision: test
+    case_id: FUN-OPS-SYNC-001
+  - id: C-OPS-TICKET
+    dim: "工单 × 同步状态 × 复制订单错误信息隔离"
+    decision: test
+    case_id: FUN-OPS-TICKET-001
+  - id: C-ASYNC-TIMEOUT
+    dim: "到期任务 × 待付款超时 → 预约失败；系统不轮询支付完成"
+    decision: test
+    case_id: ASY-PAY-TIMEOUT-001
+  - id: C-CONCUR-MULTI
+    dim: "同一用户并发多个预约"
+    decision: test
+    case_id: FUN-BOOK-CONCUR-001
+  - id: C-SKIP-US01
+    dim: "US-01 时间选择与预约发起"
+    decision: skip
+    reason: PRD 写明为已有功能，本需求不改
+  - id: C-SKIP-US02
+    dim: "US-02 系统自动预约执行"
+    decision: skip
+    reason: PRD 写明为已有功能，无需改动
+  - id: C-SKIP-FILE
+    dim: "file catalog 上传下载"
+    decision: skip
+    reason: 本需求无文件上传下载
+  - id: C-SKIP-MONEY-PREC
+    dim: "money catalog 金额精度/币种"
+    decision: skip
+    reason: 收款发生在官网扫码，系统不记账金额；支付窗口由 time catalog 覆盖
+  - id: C-DEFER-OPENAPI
+    dim: "接口契约 × 鉴权 401/字段 400"
+    decision: defer
+    reason: 本期只有 PRD，无 OpenAPI/Apifox；接口层待契约补齐后再写
+  - id: C-DEFER-RESCHEDULE-FEE
+    dim: "改约费用"
+    decision: defer
+    reason: PRD 写「根据官网政策可能需要」，无金额规则不可测
+  - id: C-DEFER-TZ
+    dim: "时区/DST"
+    decision: defer
+    reason: 需求未定义时区，倒计时按爬虫时间减10分钟测
+  - id: C-SKIP-POLL
+    dim: "系统主动轮询官网支付完成"
+    decision: skip
+    reason: PRD 明确系统不主动轮询；由 ASY-PAY-TIMEOUT-001 断言无轮询副作用
+waivers:
+  - catalog: money
+    reason: 系统不记录实付金额，只透传官网二维码与支付窗口
+    approved_by: pending-human
+  - catalog: file
+    reason: 本需求无文件能力
+    approved_by: pending-human
